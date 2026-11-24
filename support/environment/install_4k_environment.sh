@@ -10,7 +10,7 @@ set -euo pipefail
 
 repo_root=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
 conda_bin=${CONDA_BIN:-conda}
-env_name=${ENV_NAME:-gen3d-4k}
+env_name=${ENV_NAME:-4k4world}
 
 "${conda_bin}" env create -n "${env_name}" -f "${repo_root}/support/environment/environment-4k.yml"
 

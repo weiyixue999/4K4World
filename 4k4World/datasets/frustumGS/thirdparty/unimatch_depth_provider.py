@@ -1,7 +1,7 @@
-"""Online ReSplat depth and contextual feature inference for the V2 dataset.
+"""Online UniMatch depth and contextual feature inference.
 
 The public dataset still owns image loading, pose rebasing, point unprojection
-and frustum filtering.  ReSplat's already-computed low-resolution multi-view
+and frustum filtering.  UniMatch's already-computed low-resolution multi-view
 feature can optionally be returned alongside depth; no second forward is run.
 """
 
@@ -13,7 +13,7 @@ import numpy as np
 import torch
 import torch.nn.functional as F
 
-from third_party.resplat_unimatch import MultiViewUniMatch
+from third_party.unimatch import MultiViewUniMatch
 
 
 PROJECT_ROOT = Path(__file__).resolve().parents[4]
@@ -21,16 +21,16 @@ DEFAULT_CHECKPOINT = (
     PROJECT_ROOT
     / "third_party"
     / "weights"
-    / "resplat"
-    / "resplat-base-dl3dv-512x960-view8-8179ed87.pth"
+    / "unimatch"
+    / "unimatch-dl3dv-512x960-view8.pth"
 )
 
 
-class ReSplatDepthProvider:
-    """Lazy-loaded wrapper around ReSplat's ``MultiViewUniMatch`` depth model.
+class UniMatchDepthProvider:
+    """Lazy-loaded wrapper around UniMatch's ``MultiViewUniMatch`` depth model.
 
     Args:
-        checkpoint: The released ReSplat 512x960 8-view checkpoint, or another
+        checkpoint: The released UniMatch 512x960 8-view checkpoint, or another
             full checkpoint containing compatible ``encoder.depth_predictor.*``
             keys.
         device: Device used by the depth model.  Keeping this inside the dataset
@@ -40,17 +40,17 @@ class ReSplatDepthProvider:
             convolutional over the view axis.
         input_height/input_width: Exact checkpoint input crop, default 512x960.
         output_downsample: Returned depth resolution relative to the cropped RGB
-            image. The default ``1`` preserves ReSplat's full-resolution output.
+            image. The default ``1`` preserves UniMatch's full-resolution output.
 
     Call input:
         images: ``[V,3,H,W]`` RGB tensor in ``[0,1]``.
-        normalized_intrinsics: ``[V,3,3]`` ReSplat-style normalized K.
+        normalized_intrinsics: ``[V,3,3]`` UniMatch-style normalized K.
         c2ws: ``[V,4,4]`` camera-to-world poses already aligned to the base view.
 
     Call output:
         A dictionary with ``depth`` and ``confidence`` arrays shaped
         ``[V,H,W]``. ``multiview_feature`` is either ``None`` or a CPU fp16
-        tensor ``[V,C,Hf,Wf]`` taken from the same ReSplat forward.
+        tensor ``[V,C,Hf,Wf]`` taken from the same UniMatch forward.
     """
 
     def __init__(
@@ -117,7 +117,7 @@ class ReSplatDepthProvider:
     ) -> tuple[torch.Tensor, np.ndarray]:
         """Resize undersized inputs if needed, then apply the 512x960 crop."""
         if int(images.shape[0]) < 2:
-            raise ValueError("ReSplat depth requires at least two images")
+            raise ValueError("UniMatch depth requires at least two images")
         return self.prepare_supervision_inputs(images, normalized_intrinsics)
 
     def prepare_supervision_inputs(
@@ -159,7 +159,7 @@ class ReSplatDepthProvider:
             resize_key = (source_h, source_w, resized_h, resized_w)
             if resize_key not in self._logged_resize_shapes:
                 print(
-                    "[ReSplatDepthProvider] upscaled input "
+                    "[UniMatchDepthProvider] upscaled input "
                     f"{source_h}x{source_w} -> {resized_h}x{resized_w}",
                     flush=True,
                 )
@@ -170,7 +170,7 @@ class ReSplatDepthProvider:
             source_h, source_w = resized_h, resized_w
         if source_h < self.input_height or source_w < self.input_width:
             raise ValueError(
-                "ReSplat input remains smaller than the checkpoint crop after "
+                "UniMatch input remains smaller than the checkpoint crop after "
                 f"long-side resize: got {source_h}x{source_w}, expected at least "
                 f"{self.input_height}x{self.input_width}"
             )
@@ -212,7 +212,7 @@ class ReSplatDepthProvider:
             masks = F.interpolate(masks.float(), size=(source_h, source_w), mode="nearest")
         if source_h < self.input_height or source_w < self.input_width:
             raise ValueError(
-                f"mask size {source_h}x{source_w} is smaller than ReSplat "
+                f"mask size {source_h}x{source_w} is smaller than UniMatch "
                 f"crop {self.input_height}x{self.input_width}"
             )
         top = (source_h - self.input_height) // 2
@@ -226,7 +226,7 @@ class ReSplatDepthProvider:
         if self.model is not None:
             return self.model
         if not self.checkpoint.is_file():
-            raise FileNotFoundError(f"ReSplat checkpoint not found: {self.checkpoint}")
+            raise FileNotFoundError(f"UniMatch checkpoint not found: {self.checkpoint}")
         model = MultiViewUniMatch(
             num_scales=self.num_scales,
             upsample_factor=self.upsample_factor,
@@ -261,7 +261,7 @@ class ReSplatDepthProvider:
                     depth_state[key] = value
             missing, unexpected = model.load_state_dict(depth_state, strict=self.strict_load)
             print(
-                "[ReSplatDepthProvider] loaded "
+                "[UniMatchDepthProvider] loaded "
                 f"{self.checkpoint} missing={len(missing)} unexpected={len(unexpected)}"
             )
         model.eval().to(self.device)
@@ -282,7 +282,7 @@ class ReSplatDepthProvider:
             raise ValueError(f"images must be [V,3,H,W], got {tuple(images.shape)}")
         views, _, image_h, image_w = images.shape
         if views < 2:
-            raise ValueError("ReSplat depth requires at least two images")
+            raise ValueError("UniMatch depth requires at least two images")
         if (image_h, image_w) != (self.input_height, self.input_width):
             raise ValueError(
                 "Call prepare_inputs before depth inference; expected "
@@ -337,11 +337,11 @@ class ReSplatDepthProvider:
         if self.return_multiview_feature:
             feature_scales = results.get("features_mv")
             if not isinstance(feature_scales, (list, tuple)) or not feature_scales:
-                raise RuntimeError("ReSplat did not return results['features_mv']")
+                raise RuntimeError("UniMatch did not return results['features_mv']")
             feature = feature_scales[0]
             if feature.ndim != 4 or feature.shape[0] != views:
                 raise RuntimeError(
-                    "Expected ReSplat multiview feature [V,C,Hf,Wf], got "
+                    "Expected UniMatch multiview feature [V,C,Hf,Wf], got "
                     f"{tuple(feature.shape)} for V={views}"
                 )
             multiview_feature = feature.detach().to(device="cpu", dtype=torch.float16).contiguous()

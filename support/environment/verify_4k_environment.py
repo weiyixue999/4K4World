@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Fail fast on the runtime pieces required by GEN3D 4K inference."""
+"""Fail fast on the runtime pieces required by 4K4World inference."""
 
 from __future__ import annotations
 
@@ -62,7 +62,7 @@ def main() -> None:
             failures.append(f"CUDA fp16 smoke test: {exc!r}")
 
     required_files = (
-        root / "third_party/weights/resplat/resplat-base-dl3dv-512x960-view8-8179ed87.pth",
+        root / "third_party/weights/unimatch/unimatch-dl3dv-512x960-view8.pth",
         root / "configs/4k.json",
     )
     for path in required_files:

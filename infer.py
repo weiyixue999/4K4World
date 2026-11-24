@@ -24,8 +24,8 @@ recursive_to_device = import_module("4k4World.utils.data_utils").recursive_to_de
 
 def dataset_args(config, depth_model):
     args = dict(config["dataset"]["args"])
-    args["resplat_depth_args"] = dict(args.get("resplat_depth_args", {}))
-    args["resplat_depth_args"]["return_multiview_feature"] = depth_model == "resplat"
+    args["unimatch_depth_args"] = dict(args.get("unimatch_depth_args", {}))
+    args["unimatch_depth_args"]["return_multiview_feature"] = depth_model == "unimatch"
     return args
 
 
@@ -48,7 +48,7 @@ def reconstruct(engine, batch):
 def run(args, scene_path):
     config = load_config(args.config)
     config["pipeline"]["refinement_iterations"] = args.iterations
-    config["pipeline"]["use_multiview_feature"] = args.depth_model == "resplat"
+    config["pipeline"]["use_multiview_feature"] = args.depth_model == "unimatch"
     dataset = Frustum4KInferenceDataset(
         scene_path,
         depth_model=args.depth_model,
@@ -106,7 +106,7 @@ def run(args, scene_path):
             "voxels": len(prediction.raw.feats),
             "iterations": prediction.refinement_iterations,
             "image_hw": [height, width],
-            "pose_model": args.pose_model,
+            "pose_model": args.pose_model if args.input_mode == "unposed" else "provided",
             "depth_model": args.depth_model,
             "seconds": time.perf_counter() - start,
         }
@@ -117,19 +117,14 @@ def run(args, scene_path):
     (args.output / "inference.json").write_text(json.dumps(records, indent=2) + "\n")
 
 
-def is_prepared_scene(path):
-    return path.name == "scene.json" or (path / "scene.json").is_file() or any(
-        path.glob("*/scene.json")
-    )
-
-
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--input", type=Path, required=True, help="Image folder or posed scene")
+    parser.add_argument("--input", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--config", type=Path, default=ROOT / "configs/4k.json")
+    parser.add_argument("--input-mode", choices=["unposed", "posed"], default="unposed")
     parser.add_argument("--pose-model", choices=["colmap", "da3", "pi3x"], default="colmap")
-    parser.add_argument("--depth-model", choices=["resplat", "pi3x", "da3"], default="resplat")
+    parser.add_argument("--depth-model", choices=["unimatch", "pi3x", "da3"], default="unimatch")
     parser.add_argument("--iterations", type=int, choices=range(4), default=0)
     parser.add_argument("--base", help="Optional base-image path; default is the median-yaw view")
     parser.add_argument("--frames", type=int, default=120)
@@ -140,7 +135,7 @@ def main():
     configure_threads(args.threads)
     args.input = args.input.expanduser().resolve()
 
-    if is_prepared_scene(args.input):
+    if args.input_mode == "posed":
         run(args, args.input)
         return
     prepare_scene = import_module("4k4World.datasets.preprocess_images").prepare_scene
@@ -150,7 +145,6 @@ def main():
             args.input,
             scene,
             method=args.pose_model,
-            base=args.base,
             threads=args.threads,
         )
         run(args, scene)

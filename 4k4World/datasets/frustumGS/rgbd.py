@@ -54,7 +54,7 @@ class FrustumDepth2Voxel4KDatasetBasic:
         center_crop_size=(512, 960),
         scene_scale_ratio=10.0,
         dataset_preprocess_args=None,
-        resplat_depth_args=None,
+        unimatch_depth_args=None,
         pi3x_depth_args=None,
         da3_depth_args=None,
         allow_empty_instances=True,
@@ -77,11 +77,11 @@ class FrustumDepth2Voxel4KDatasetBasic:
             raise ValueError("Invalid frustum geometry configuration")
 
         source = dict((dataset_preprocess_args or {}).get(self.DATASET_TYPE, {}))
-        depth_source = source.pop("depth_source", "resplat")
-        if depth_source not in {"resplat", "pi3x", "da3"}:
+        depth_source = source.pop("depth_source", "unimatch")
+        if depth_source not in {"unimatch", "pi3x", "da3"}:
             raise ValueError(f"Unsupported depth model: {depth_source}")
         self.depth_source = depth_source
-        self.resplat_depth_args = dict(resplat_depth_args or {})
+        self.unimatch_depth_args = dict(unimatch_depth_args or {})
         self.pi3x_depth_args = dict(pi3x_depth_args or {})
         self.da3_depth_args = dict(da3_depth_args or {})
         self._depth_provider = None
@@ -90,10 +90,10 @@ class FrustumDepth2Voxel4KDatasetBasic:
         if self._depth_provider is not None:
             return self._depth_provider
         module_name, class_name, options = {
-            "resplat": (
-                ".thirdparty.resplat_depth_provider",
-                "ReSplatDepthProvider",
-                self.resplat_depth_args,
+            "unimatch": (
+                ".thirdparty.unimatch_depth_provider",
+                "UniMatchDepthProvider",
+                self.unimatch_depth_args,
             ),
             "pi3x": (
                 ".thirdparty.pi3x_depth_provider",
@@ -209,7 +209,7 @@ class FrustumDepth2Voxel4KDatasetBasic:
                 dtype=np.float32,
             )
         c2w = np.stack([frame["c2w"] for frame in frames])
-        if self.depth_source == "resplat":
+        if self.depth_source == "unimatch":
             result = provider(prepared, intrinsics, c2w)
             depth = result["depth"]
             confidence = result["confidence"]

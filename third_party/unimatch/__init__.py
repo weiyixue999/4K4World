@@ -1,4 +1,4 @@
-"""Vendored ReSplat UniMatch depth network."""
+"""Vendored UniMatch depth network."""
 
 from .mv_unimatch import MultiViewUniMatch
 

@@ -111,7 +111,7 @@ class Frustum4KInferenceDataset(FrustumDepth2Voxel4KDatasetBasic):
     DATASET_TYPE = "dl3dv_selected_4k"
     DATASET_TYPES = (DATASET_TYPE,)
 
-    def __init__(self, path, *, depth_model="resplat", base=None, **geometry):
+    def __init__(self, path, *, depth_model="unimatch", base=None, **geometry):
         self.records = tuple(_load_record(item, base) for item in _manifest_paths(path))
         geometry = dict(geometry)
         by_type = dict(geometry.pop("dataset_preprocess_args", {}))

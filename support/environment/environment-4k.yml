@@ -1,4 +1,4 @@
-name: gen3d-release
+name: 4k4world
 channels:
   - conda-forge
 dependencies:
