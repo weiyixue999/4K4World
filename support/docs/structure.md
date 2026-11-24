@@ -17,6 +17,12 @@
 | `4k4World/representations/` | frustum几何、高斯参数组合、协方差与PLY |
 | `4k4World/utils/` | batch搬运、collate分组、视频插帧 |
 | `third_party/` | vendored依赖与独立深度模型代码 |
+| `support/docs/` | 使用说明、配置说明和验证记录 |
+| `support/licenses/` | 第三方许可与归属说明 |
+| `support/scripts/` | 源码打包等发布工具 |
+| `support/environment/` | 环境定义、安装及检查脚本 |
+
+根目录的 `pyproject.toml` 是Python项目安装入口，必须与 `pip install -e .` 的执行目录对应，不作为普通文档移入support。`infer.py` 和 `runtime.py` 是实际推理入口及模型装配代码，同样保留在根目录。
 
 没有训练数据的发现/选帧策略，因此没有 `ml-sharp-*` 模式。context及base由manifest明确指定；target图片不会读取，不参与深度推理或重建。
 
