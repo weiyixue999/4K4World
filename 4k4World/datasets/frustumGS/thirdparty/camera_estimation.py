@@ -1,88 +1,137 @@
-"""从未标定图片估计相机；统一返回图片原生尺寸下的K和OpenCV c2w。"""
+"""Camera estimation adapters used by image-folder inference."""
+
+from __future__ import annotations
 
 from dataclasses import dataclass
-from pathlib import Path
 import importlib
+from pathlib import Path
 
 import numpy as np
 from PIL import Image
 
 
-@dataclass
+@dataclass(frozen=True)
 class EstimatedCameras:
-    images: list[Path]
-    intrinsics: np.ndarray  # [V,3,3]，对应images的实际像素尺寸
-    c2w: np.ndarray  # [V,4,4]，OpenCV：右、下、前
+    images: tuple[Path, ...]
+    intrinsics: np.ndarray
+    c2w: np.ndarray
+    camera_models: tuple[str, ...]
+    distortion: tuple[dict, ...]
+
+
+def _colmap_distortion(camera):
+    params = np.asarray(camera.params, dtype=np.float64)
+    model = camera.model.name
+    values = {"k1": 0.0, "k2": 0.0, "p1": 0.0, "p2": 0.0, "parameters": []}
+    if model == "SIMPLE_RADIAL":
+        values["k1"] = float(params[3])
+        values["parameters"] = [float(params[3])]
+    elif model == "RADIAL":
+        values["k1"], values["k2"] = map(float, params[3:5])
+        values["parameters"] = list(map(float, params[3:5]))
+    elif model == "OPENCV":
+        values["k1"], values["k2"], values["p1"], values["p2"] = map(float, params[4:8])
+        values["parameters"] = list(map(float, params[4:8]))
+    return values
 
 
 def estimate_colmap(images, work_dir, *, device="cuda", threads=4):
-    """完整SfM后去畸变；不把仅注册成功的子集偷偷当成完整输入。"""
+    """Estimate one shared camera and all poses without modifying input images."""
     import pycolmap
+
+    image_sizes = []
+    for path in images:
+        with Image.open(path) as image:
+            image_sizes.append(image.size)
+    if len(set(image_sizes)) != 1:
+        raise ValueError("COLMAP shared-intrinsic mode requires equal image dimensions")
 
     work_dir = Path(work_dir)
     database = work_dir / "database.db"
     sparse = work_dir / "sparse"
     sparse.mkdir()
-    extraction = pycolmap.FeatureExtractionOptions()
-    extraction.max_image_size = 1600
-    extraction.num_threads = threads
-    matching = pycolmap.FeatureMatchingOptions()
-    matching.num_threads = threads
     backend = (
         pycolmap.Device.cuda
         if device.startswith("cuda") and pycolmap.has_cuda
         else pycolmap.Device.cpu
     )
+
+    extraction = pycolmap.FeatureExtractionOptions()
+    extraction.max_image_size = 960
+    extraction.num_threads = threads
+    extraction.sift.max_num_features = 12000
+    extraction.sift.peak_threshold = 0.0033
     pycolmap.extract_features(
         database_path=database,
         image_path=images[0].parent,
-        image_names=[p.name for p in images],
+        image_names=[path.name for path in images],
+        camera_mode=pycolmap.CameraMode.SINGLE,
         extraction_options=extraction,
         device=backend,
     )
-    pycolmap.match_exhaustive(database, matching_options=matching, device=backend)
+
+    matching = pycolmap.FeatureMatchingOptions()
+    matching.num_threads = threads
+    matching.guided_matching = True
+    verification = pycolmap.TwoViewGeometryOptions()
+    verification.ransac.max_error = 1.5
+    verification.ransac.random_seed = 0
+    pycolmap.match_exhaustive(
+        database,
+        matching_options=matching,
+        verification_options=verification,
+        device=backend,
+    )
+
     options = pycolmap.IncrementalPipelineOptions()
     options.num_threads = threads
+    options.random_seed = 0
     options.min_model_size = 2
+    options.mapper.ba_local_num_images = len(images)
+    options.mapper.filter_max_reproj_error = 1.5
+    options.mapper.abs_pose_max_error = 3.0
+    options.mapper.init_max_error = 2.0
+    options.triangulation.ignore_two_view_tracks = False
     reconstructions = pycolmap.incremental_mapping(
         database, images[0].parent, sparse, options=options
     )
     if not reconstructions:
-        raise RuntimeError("COLMAP没有重建出相机；请增加图片重叠/视差，或改用da3、pi3x")
-    reconstruction = max(reconstructions.values(), key=lambda r: r.num_reg_images())
-    registered = {image.name for image in reconstruction.images.values()}
-    missing = [p.name for p in images if p.name not in registered]
+        raise RuntimeError("COLMAP could not reconstruct the input views")
+    reconstruction = max(reconstructions.values(), key=lambda item: item.num_reg_images())
+    by_name = {image.name: image for image in reconstruction.images.values()}
+    missing = [path.name for path in images if path.name not in by_name]
     if missing:
-        raise RuntimeError(f"COLMAP未注册全部输入图片：{missing}；不会静默丢帧")
-    best = work_dir / "best_model"
-    best.mkdir()
-    reconstruction.write(best)
-    undistorted = work_dir / "undistorted"
-    pycolmap.undistort_images(
-        output_path=undistorted,
-        input_path=best,
-        image_path=images[0].parent,
-        num_threads=threads,
-    )
-    calibrated = pycolmap.Reconstruction(undistorted / "sparse")
-    by_name = {image.name: image for image in calibrated.images.values()}
-    intrinsics, poses = [], []
+        raise RuntimeError(f"COLMAP did not register every input view: {missing}")
+
+    final_ba = pycolmap.BundleAdjustmentOptions()
+    final_ba.refine_focal_length = False
+    final_ba.refine_principal_point = False
+    final_ba.refine_extra_params = False
+    final_ba.ceres.solver_options.max_num_iterations = 150
+    final_ba.ceres.solver_options.num_threads = threads
+    final_ba.ceres.loss_function_type = pycolmap.LossFunctionType.SOFT_L1
+    pycolmap.bundle_adjustment(reconstruction, final_ba)
+
+    intrinsics, poses, models, distortions = [], [], [], []
     for path in images:
         image = by_name[path.name]
-        camera = calibrated.cameras[image.camera_id]
+        camera = reconstruction.cameras[image.camera_id]
         intrinsics.append(camera.calibration_matrix())
-        w2c = np.eye(4)
+        w2c = np.eye(4, dtype=np.float64)
         w2c[:3] = image.cam_from_world().matrix()
         poses.append(np.linalg.inv(w2c))
+        models.append(camera.model.name)
+        distortions.append(_colmap_distortion(camera))
     return EstimatedCameras(
-        [undistorted / "images" / p.name for p in images],
+        tuple(images),
         np.stack(intrinsics),
         np.stack(poses),
+        tuple(models),
+        tuple(distortions),
     )
 
 
 def _neural_inputs(images, long_side=518):
-    """统一工作画布，并保留逐图片的裁剪/缩放逆变换。原图不被替换。"""
     with Image.open(images[0]) as first:
         width, height = first.size
     scale = long_side / max(width, height)
@@ -101,14 +150,19 @@ def _neural_inputs(images, long_side=518):
             left, top = (width - crop_w) // 2, (height - crop_h) // 2
             crop = source.crop((left, top, left + crop_w, top + crop_h))
             arrays.append(np.array(crop.resize((work_w, work_h), Image.Resampling.LANCZOS)))
-            # 模型像素 = transform @ 原图像素。
             sx, sy = work_w / crop_w, work_h / crop_h
             transforms.append([[sx, 0, -left * sx], [0, sy, -top * sy], [0, 0, 1]])
     return np.stack(arrays), np.asarray(transforms, dtype=np.float64)
 
 
+def _pinhole_metadata(count):
+    return ("PINHOLE",) * count, tuple(
+        {"k1": 0.0, "k2": 0.0, "p1": 0.0, "p2": 0.0, "parameters": []}
+        for _ in range(count)
+    )
+
+
 def estimate_pi3x(images, work_dir, *, device="cuda", threads=4):
-    """整组图片一次送入unposed PI3X；不使用分块或输入pose先验。"""
     import torch
 
     del work_dir
@@ -133,12 +187,17 @@ def estimate_pi3x(images, work_dir, *, device="cuda", threads=4):
     ):
         prediction = model(inputs[None])
         intrinsics = recover_intrinsic_from_rays_d(prediction["rays"][0].float())
-    native_k = np.linalg.inv(transforms) @ intrinsics.cpu().numpy()
-    return EstimatedCameras(images, native_k, prediction["camera_poses"][0].float().cpu().numpy())
+    models, distortion = _pinhole_metadata(len(images))
+    return EstimatedCameras(
+        tuple(images),
+        np.linalg.inv(transforms) @ intrinsics.cpu().numpy(),
+        prediction["camera_poses"][0].float().cpu().numpy(),
+        models,
+        distortion,
+    )
 
 
 def estimate_da3(images, work_dir, *, device="cuda", threads=4):
-    """不提供pose/K先验，由DA3共同估计；输出w2c需显式求逆。"""
     import torch
 
     del work_dir
@@ -151,14 +210,20 @@ def estimate_da3(images, work_dir, *, device="cuda", threads=4):
             list(arrays), process_res=518, process_res_method="upper_bound_resize"
         )
     intrinsics = np.asarray(prediction.intrinsics, dtype=np.float64)
-    # DA3返回的K对应其处理画布，先还原到传入的518级画布。
     processed_h, processed_w = prediction.depth.shape[-2:]
     scale = np.diag([arrays.shape[2] / processed_w, arrays.shape[1] / processed_h, 1])
-    native_k = np.linalg.inv(transforms) @ scale @ intrinsics
     w2c = np.asarray(prediction.extrinsics, dtype=np.float64)
     if w2c.shape[-2:] == (3, 4):
-        w2c = np.concatenate([w2c, np.broadcast_to([[[0, 0, 0, 1]]], (len(images), 1, 4))], axis=1)
-    return EstimatedCameras(images, native_k, np.linalg.inv(w2c))
+        bottom = np.broadcast_to([[[0, 0, 0, 1]]], (len(images), 1, 4))
+        w2c = np.concatenate([w2c, bottom], axis=1)
+    models, distortion = _pinhole_metadata(len(images))
+    return EstimatedCameras(
+        tuple(images),
+        np.linalg.inv(transforms) @ scale @ intrinsics,
+        np.linalg.inv(w2c),
+        models,
+        distortion,
+    )
 
 
 ESTIMATORS = {"colmap": estimate_colmap, "da3": estimate_da3, "pi3x": estimate_pi3x}

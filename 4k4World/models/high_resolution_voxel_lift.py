@@ -79,7 +79,7 @@ class HighResolutionGaussianHead(nn.Module):
                 f"source head, got {source_out}"
             )
 
-        # Composer布局为 [H * base14, H * SH45]，不能直接重复完整59维。
+
         source_weight = output_layer.weight.detach()
         source_bias = output_layer.bias.detach()
         target_weight = self.output_layer.weight
@@ -93,7 +93,7 @@ class HighResolutionGaussianHead(nn.Module):
             target_weight[sh_slice].copy_(source_weight[14:59])
             target_bias[sh_slice].copy_(source_bias[14:59])
 
-        # 完全相同的child会保持对称；仅扰动第二个及后续child的投影权重。
+
         for head in range(1, heads):
             base_slice = slice(head * 14, (head + 1) * 14)
             sh_slice = slice(heads * 14 + head * 45, heads * 14 + (head + 1) * 45)

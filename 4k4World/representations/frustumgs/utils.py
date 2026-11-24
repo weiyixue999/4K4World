@@ -38,7 +38,7 @@ class PlaneSampler:
     # def linear_increasing_depth_delta_given_farplane(near=1.0, far=10.0, num_planes=320, delta_M=0.04):
     #     num_gaps = num_planes - 1
     #     total = far - near
-    #     # 反解 delta_1
+
     #     delta_1 = 2 * total / num_gaps - delta_M
     #     if delta_1 <= 0:
     #         raise ValueError(
@@ -50,7 +50,7 @@ class PlaneSampler:
     #             f"Invalid delta_M={delta_M:.6f},"
     #             f"must satisfy delta_M>{total/num_gaps}"
     #         )
-    #     # 同下面函数一致
+
     #     gaps = torch.linspace(delta_1, delta_M, num_gaps)
     #     positions = torch.zeros(num_planes)
     #     positions[0] = near
@@ -64,7 +64,7 @@ class PlaneSampler:
         if delta_M != 0:
             num_gaps = num_planes - 1
             total = far - near
-            # 反解 delta_1
+
             delta_1 = 2 * total / num_gaps - delta_M
             if delta_1 <= 0:
                 raise ValueError(
@@ -75,7 +75,7 @@ class PlaneSampler:
                 raise ValueError(
                     f"Invalid delta_M={delta_M:.6f},must satisfy delta_M>{total / num_gaps}"
                 )
-            # 同下面函数一致
+
             gaps = torch.linspace(delta_1, delta_M, num_gaps)
             positions = torch.zeros(num_planes)
             positions[0] = near
@@ -97,7 +97,7 @@ class PlaneSampler:
     def linear_increasing_disp_delta(p1, p2, num_planes):
         disp_1 = 1 / p1
         disp_2 = 1 / p2
-        disparities = torch.linspace(disp_2, disp_1, num_planes)  # disparity 由小到大
+        disparities = torch.linspace(disp_2, disp_1, num_planes)
         return disparities
 
     @staticmethod
@@ -150,7 +150,7 @@ class PlaneSampler:
         disparty_list1 = PlaneSampler.linear_increasing_disp_delta(near, far, n_dis)
         depth_list2 = torch.flip(1 / disparty_list1, dims=[0])
         depth_list = torch.cat([depth_list1, depth_list2[-n2:]], dim=0)
-        # TODO: 为了适配原本的代码，这里需要处理成主代码的格式
+
         disparty_low2high = torch.flip(1 / depth_list, dims=[0])
         return disparty_low2high
 

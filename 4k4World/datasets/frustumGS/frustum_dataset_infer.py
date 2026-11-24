@@ -1,17 +1,150 @@
-"""Fixed posed inference scenes use the same RGB pyramid and depth as training."""
+"""Inference-only scene reader and RGB-D tensor builder."""
 
-from .posed_scene import Frustum4KSceneDataset
+from __future__ import annotations
+
+from dataclasses import dataclass
+import json
+from pathlib import Path
+import numpy as np
+
+from .rgbd import FrustumDepth2Voxel4KDatasetBasic
 
 
-class Frustum4KInferenceDataset(Frustum4KSceneDataset):
-    """Read context only; held-out targets and evaluation masks are never inputs."""
+@dataclass(frozen=True)
+class InferenceRecord:
+    scene_id: str
+    scene_dir: Path
+    frames: tuple[dict, ...]
+    base_index: int
+    context_yaw_degrees: tuple[float, ...]
+
+
+def _manifest_paths(path):
+    path = Path(path).expanduser().resolve()
+    if path.is_file():
+        return [path]
+    if (path / "scene.json").is_file():
+        return [path / "scene.json"]
+    manifests = sorted(path.glob("*/scene.json"))
+    if not manifests:
+        raise FileNotFoundError(f"No scene.json found under {path}")
+    return manifests
+
+
+def _middle_yaw_index(c2w):
+    from scipy.spatial.transform import Rotation
+
+    reference = Rotation.from_matrix(c2w[:, :3, :3]).mean().as_matrix()
+    directions = c2w[:, :3, 2] @ reference
+    yaws = np.arctan2(directions[:, 0], directions[:, 2])
+    return int(np.argmin(np.abs(yaws - np.median(yaws))))
+
+
+def _relative_yaws(c2w, base_index):
+    directions = np.einsum("ij,vj->vi", c2w[base_index, :3, :3].T, c2w[:, :3, 2])
+    return tuple(np.degrees(np.arctan2(directions[:, 0], directions[:, 2])).tolist())
+
+
+def _load_record(manifest_path, requested_base=None):
+    manifest = json.loads(manifest_path.read_text())
+    if manifest.get("pose_convention") != "opengl_c2w":
+        raise ValueError(f"{manifest_path}: pose_convention must be opengl_c2w")
+    conversion = np.diag([1.0, -1.0, -1.0, 1.0]).astype(np.float32)
+    frames, names = [], []
+    for relative_path, metadata in manifest["frames"].items():
+        if Path(relative_path).parent.as_posix() != "context":
+            continue
+        intrinsic = metadata["intrinsics"]
+        width, height = float(metadata["width"]), float(metadata["height"])
+        image_path = manifest_path.parent / relative_path
+        if not image_path.is_file():
+            raise FileNotFoundError(image_path)
+        frames.append(
+            {
+                "frame_id": Path(relative_path).stem,
+                "image_path": image_path,
+                "image_2k_path": image_path,
+                "image_4k_path": image_path,
+                "c2w": np.asarray(metadata["c2w"], dtype=np.float32) @ conversion,
+                "normalized_intrinsic": np.asarray(
+                    [
+                        intrinsic["fx"] / width,
+                        intrinsic["fy"] / height,
+                        intrinsic["cx"] / width,
+                        intrinsic["cy"] / height,
+                    ],
+                    dtype=np.float32,
+                ),
+                "rotate_clockwise": False,
+                "original_filename": metadata.get("original_filename", Path(relative_path).name),
+            }
+        )
+        names.append(relative_path)
+    if len(frames) != 5:
+        raise ValueError(f"{manifest_path}: expected exactly five context views, got {len(frames)}")
+
+    c2w = np.stack([frame["c2w"] for frame in frames])
+    if requested_base is None:
+        base_index = _middle_yaw_index(c2w)
+    else:
+        requested = Path(requested_base).name
+        matches = [
+            index
+            for index, (name, frame) in enumerate(zip(names, frames))
+            if requested in {Path(name).name, frame["original_filename"]}
+        ]
+        if not matches:
+            raise ValueError(f"{manifest_path}: base image not found: {requested_base}")
+        base_index = matches[0]
+    return InferenceRecord(
+        scene_id=manifest_path.parent.name,
+        scene_dir=manifest_path.parent,
+        frames=tuple(frames),
+        base_index=base_index,
+        context_yaw_degrees=_relative_yaws(c2w, base_index),
+    )
+
+
+class Frustum4KInferenceDataset(FrustumDepth2Voxel4KDatasetBasic):
+    """Load posed context views and build the three-level inference pyramid."""
+
+    DATASET_TYPE = "dl3dv_selected_4k"
+    DATASET_TYPES = (DATASET_TYPE,)
+
+    def __init__(self, path, *, depth_model="resplat", base=None, **geometry):
+        self.records = tuple(_load_record(item, base) for item in _manifest_paths(path))
+        geometry = dict(geometry)
+        by_type = dict(geometry.pop("dataset_preprocess_args", {}))
+        source = dict(by_type.get(self.DATASET_TYPE, {}))
+        source["depth_source"] = depth_model
+        geometry["dataset_preprocess_args"] = {self.DATASET_TYPE: source}
+        super().__init__(
+            (),
+            dataset_types=self.DATASET_TYPES,
+            allow_empty_instances=True,
+            **geometry,
+        )
+
+    def __len__(self):
+        return len(self.records)
 
     def __getitem__(self, index):
-        record = self.evaluation_records[index]
-        selection = record.prepared_selection()
-        selection["target_frames"] = None
+        record = self.records[index]
+        frames = []
+        for source in record.frames:
+            frame = dict(source)
+            frame["c2w"] = source["c2w"].copy()
+            frame["normalized_intrinsic"] = source["normalized_intrinsic"].copy()
+            frames.append(frame)
+        selection = {
+            "context_frames": frames,
+            "context_base_idx": record.base_index,
+        }
         return self.read_instance(
-            {"type": record.dataset_type, "path": record.manifest_path.parent},
+            {"type": self.DATASET_TYPE, "path": record.scene_dir},
             prepared_selection=selection,
             load_targets=False,
         )
+
+
+__all__ = ["Frustum4KInferenceDataset", "InferenceRecord"]

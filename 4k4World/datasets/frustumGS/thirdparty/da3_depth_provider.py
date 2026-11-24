@@ -133,13 +133,13 @@ class DA3DepthProvider:
         base_index: int = 0,
         inputs_prepared: bool = False,
     ) -> tuple[np.ndarray, np.ndarray, dict]:
-        del base_index  # DA3 同时使用全部输入位姿，不需要指定参考帧。
+        del base_index
         if not inputs_prepared:
             images, normalized_intrinsics = self.prepare_inputs(
                 images.float(), normalized_intrinsics
             )
         views, _, output_h, output_w = images.shape
-        # 固定评测清单可能少于训练时的目标视图数；DA3 原生支持可变视图数。
+
         c2ws = np.asarray(c2ws, dtype=np.float32)
         if c2ws.shape != (int(views), 4, 4):
             raise ValueError(f"c2ws must be [{views},4,4], got {c2ws.shape}")
@@ -149,7 +149,7 @@ class DA3DepthProvider:
         pixel_intrinsics = self._pixel_intrinsics(
             np.asarray(normalized_intrinsics, dtype=np.float32), output_h, output_w
         )
-        # 官方 API 接收 HWC RGB；uint8 可避免额外的数值范围歧义。
+
         input_images = [
             np.ascontiguousarray(
                 image.detach().cpu().permute(1, 2, 0).clamp(0, 1).mul(255).byte().numpy()
@@ -173,8 +173,8 @@ class DA3DepthProvider:
             else torch.from_numpy(np.asarray(confidence_array, dtype=np.float32))
         )
         if confidence_array is not None:
-            # DA3 的 expp1 confidence 位于 [1,+inf)；映射到现有 point-feature
-            # 所使用的 [0,1) 置信度协议，同时保持其单调排序。
+
+
             confidence = 1.0 - confidence.clamp_min(1.0).reciprocal()
         da3_h, da3_w = map(int, depth.shape[-2:])
         if (da3_h, da3_w) != (output_h, output_w):

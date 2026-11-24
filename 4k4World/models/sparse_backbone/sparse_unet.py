@@ -58,18 +58,18 @@ def _checkpoint_sparse(function, *args):
     )
 
 
-# encoder用的，voxel变小每次2^3倍，降采样时特征通道数与输入的特征通道数保持不变（平均or最大池化）
 
 
-# decoder用的，上采样：voxel变多每次2^3倍，上采样时feature通道数与输入一样（每个新生成的voxel复制父voxel的特征）
 
 
-###################### 上面的暂时用不到 #########################
 
 
-# encoder用的，voxel变小每次2^3倍，降采样时特征通道数是输入的特征通道数的8倍（直接stack）
-# 卷积时直接feature数目降为原本的1/8，然后8个体素聚合成一个大体素时特征就可以直接stack
-# 流程： （norm+激活卷积）+下采样+（norm+激活卷积）
+
+
+
+
+
+
 class SparseResBlockS2C3d(nn.Module):
     def __init__(
         self,
@@ -119,14 +119,14 @@ class SparseResBlockS2C3d(nn.Module):
         return function(feats)
 
     def _forward(self, x: sp.SparseTensor) -> sp.SparseTensor:
-        # h/x的维度由channels - out_channels/8(conv后) - out_channels(spatial压缩2倍，特征扩大2^3倍)，最后输出out_channels维度的特征
+
         h = x.replace(self._dense_stage(self._norm1_activate, x.feats))
         h = self.conv1(h)
         h = self.updown(h)
         h = h.replace(self._dense_stage(self._norm2_activate, h.feats))
         h = self.conv2(h)
 
-        # 残差连接
+
         x = self.updown(x)
         h = h + self.skip_connection(x)
         return h
@@ -142,11 +142,11 @@ class SparseResBlockS2C3d(nn.Module):
         return self._forward(x)
 
 
-# decoder用的，上采样：voxel变多每次2^3倍，上采样时feature通道数是输入的1/8（特征在维度上8等分进行分配）
-# pred_subdiv在预测mesh/几何的时候要同时预测fine体素的占据情况，8个子voxel的占据情况，然后只有feature>0的才认为存在voxel，该voxel在会被赋予feature的1/8
-# 在预测材质等信息时，该信息已经事先有pred_subdiv计算在cache中
-# 整个过程为：(激活norm+conv) + 上采样 + (激活norm+conv).
-# 上采样时需要计算子voxel的占据情况通过linear的方式
+
+
+
+
+
 class SparseResBlockC2S3d(nn.Module):
     def __init__(
         self,
@@ -206,7 +206,7 @@ class SparseResBlockC2S3d(nn.Module):
         h = self.updown(h, subdiv_binarized)
         h = h.replace(self._dense_stage(self._norm2_activate, h.feats))
         h = self.conv2(h)
-        # 残差连接
+
         x = self.updown(x, subdiv_binarized)
         h = h + self.skip_connection(x)
         if self.pred_subdiv:
@@ -225,8 +225,8 @@ class SparseResBlockC2S3d(nn.Module):
         return self._forward(x, subdiv)
 
 
-# NeXt 来自ConvNeXt论文，是对传统CNN的现代化改进，把ResNet结构用Transformer风格改造。
-# 其实就是卷积+norm+mlp
+
+
 class SparseConvNeXtBlock3d(nn.Module):
     def __init__(
         self,
@@ -321,9 +321,9 @@ class SparseUNetEncoder(nn.Module):
         self.num_blocks = num_blocks
         self.dtype = torch.float16 if use_fp16 else torch.float32
 
-        # 输入转化为model_channels的第一个特征维度
+
         self.input_layer = sp.SparseLinear(in_channels, model_channels[0])
-        # 输出转化为latent特征维度的2倍
+
         self.to_latent = sp.SparseLinear(model_channels[-1], 2 * latent_channels)
 
         self.blocks = nn.ModuleList([])

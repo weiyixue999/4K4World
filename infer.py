@@ -1,4 +1,4 @@
-"""Reconstruct a posed scene with ReSplat, PI3X or DA3 online depth."""
+"""Run 4K4World inference from raw images or a prepared scene."""
 
 from __future__ import annotations
 
@@ -6,12 +6,15 @@ import argparse
 from importlib import import_module
 import json
 from pathlib import Path
+import tempfile
 import time
 
-from runtime import ROOT, load_config, build_engine, configure_threads
-import torch
 import imageio.v2 as imageio
+import torch
 from torchvision.utils import save_image
+
+from runtime import ROOT, build_engine, configure_threads, load_config
+
 
 Frustum4KInferenceDataset = import_module(
     "4k4World.datasets.frustumGS.frustum_dataset_infer"
@@ -21,19 +24,17 @@ recursive_to_device = import_module("4k4World.utils.data_utils").recursive_to_de
 
 def dataset_args(config, depth_model):
     args = dict(config["dataset"]["args"])
-    args["dataset_preprocess_args"] = {"dl3dv_selected_4k": {"depth_source": depth_model}}
     args["resplat_depth_args"] = dict(args.get("resplat_depth_args", {}))
     args["resplat_depth_args"]["return_multiview_feature"] = depth_model == "resplat"
     return args
 
 
 def write_video(path, poses, intrinsic, engine, height, width, fps):
-    """Stream frames directly to ffmpeg, keeping GPU memory bounded."""
     with imageio.get_writer(path, fps=fps, codec="libx264", macro_block_size=1) as writer:
         for pose in poses:
             render = engine._render_view(pose, intrinsic, height, width)
-            array = render.image.mul(255).round().byte().permute(1, 2, 0).cpu().numpy()
-            writer.append_data(array)
+            frame = render.image.mul(255).round().byte().permute(1, 2, 0).cpu().numpy()
+            writer.append_data(frame)
 
 
 @torch.no_grad()
@@ -44,92 +45,115 @@ def reconstruct(engine, batch):
     return prediction
 
 
-def main():
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--config", type=Path, default=ROOT / "configs/4k.json")
-    parser.add_argument(
-        "--input",
-        type=Path,
-        required=True,
-        help="A compact scene, manifest, or directory of scenes",
-    )
-    parser.add_argument("--output", type=Path, required=True)
-    parser.add_argument("--depth-model", choices=["resplat", "pi3x", "da3"], default="resplat")
-    parser.add_argument(
-        "--iterations", type=int, default=None, help="Override the config refinement count"
-    )
-    parser.add_argument("--frames", type=int, default=120)
-    parser.add_argument("--fps", type=int, default=24)
-    parser.add_argument("--skip-video", action="store_true")
-    args = parser.parse_args()
-    configure_threads()
+def run(args, scene_path):
     config = load_config(args.config)
-    if args.iterations is not None:
-        config["pipeline"]["refinement_iterations"] = args.iterations
+    config["pipeline"]["refinement_iterations"] = args.iterations
     config["pipeline"]["use_multiview_feature"] = args.depth_model == "resplat"
     dataset = Frustum4KInferenceDataset(
-        args.input, preprocess_args=dataset_args(config, args.depth_model)
+        scene_path,
+        depth_model=args.depth_model,
+        base=args.base,
+        **dataset_args(config, args.depth_model),
     )
     args.output.mkdir(parents=True, exist_ok=True)
     engine = build_engine(config)
     records = []
-    for index, record in enumerate(dataset.evaluation_records):
+    for index, record in enumerate(dataset.records):
         start = time.perf_counter()
         batch = recursive_to_device(dataset.collate_fn([dataset[index]]), "cuda")
-        with torch.no_grad():
-            prediction = reconstruct(engine, batch)
-            output = args.output / record.scene_id
-            output.mkdir(exist_ok=True)
-            engine.fg_model.save_ply(str(output / "gaussians.ply"))
-            poses = batch["x_c2w"][0].float()
-            base = int(batch["x_ref_view_idx"].reshape(-1)[0])
-            to_base = torch.linalg.inv(poses[base])
-            poses = to_base[None] @ poses
-            intrinsic = batch["x_4k_image_intrinsic"][0, base]
-            height, width = batch["x_4k_ref_image"].shape[-2:]
-            for view, pose in enumerate(poses):
-                image = engine._render_view(
-                    pose, batch["x_4k_image_intrinsic"][0, view], height, width
-                ).image
-                save_image(image, output / f"source_{view:02d}.png")
-            if not args.skip_video:
-                interpolate_poses = import_module("4k4World.utils.video_utils").interpolate_poses
+        prediction = reconstruct(engine, batch)
+        output = args.output / record.scene_id
+        output.mkdir(exist_ok=True)
+        engine.fg_model.save_ply(str(output / "gaussians.ply"))
 
-                yaw = record.context_yaw_degrees
-                ordered = poses[sorted(range(len(poses)), key=lambda j: yaw[j])]
-                write_video(
-                    output / "interpolation.mp4",
-                    interpolate_poses(ordered, args.frames),
-                    intrinsic,
-                    engine,
-                    height,
-                    width,
-                    args.fps,
-                )
-                spiral, _ = engine.camera_utils.spiral_cameras(poses, base, frame_count=args.frames)
-                write_video(
-                    output / "spiral.mp4",
-                    spiral,
-                    intrinsic,
-                    engine,
-                    height,
-                    width,
-                    args.fps,
-                )
-            torch.cuda.synchronize()
-            row = {
-                "scene": record.scene_id,
-                "voxels": len(prediction.raw.feats),
-                "iterations": prediction.refinement_iterations,
-                "image_hw": [height, width],
-                "depth_model": args.depth_model,
-                "seconds": time.perf_counter() - start,
-            }
-            records.append(row)
-            print(json.dumps(row), flush=True)
-            del prediction, batch
-            torch.cuda.empty_cache()
+        poses = batch["x_c2w"][0].float()
+        base = int(batch["x_ref_view_idx"].reshape(-1)[0])
+        intrinsic = batch["x_4k_image_intrinsic"][0, base]
+        height, width = batch["x_4k_ref_image"].shape[-2:]
+        for view, pose in enumerate(poses):
+            image = engine._render_view(
+                pose, batch["x_4k_image_intrinsic"][0, view], height, width
+            ).image
+            save_image(image, output / f"source_{view:02d}.png")
+
+        if not args.skip_video:
+            interpolate_poses = import_module("4k4World.utils.video_utils").interpolate_poses
+            order = sorted(range(len(poses)), key=lambda view: record.context_yaw_degrees[view])
+            write_video(
+                output / "interpolation.mp4",
+                interpolate_poses(poses[order], args.frames),
+                intrinsic,
+                engine,
+                height,
+                width,
+                args.fps,
+            )
+            spiral, _ = engine.camera_utils.spiral_cameras(poses, base, frame_count=args.frames)
+            write_video(
+                output / "spiral.mp4",
+                spiral,
+                intrinsic,
+                engine,
+                height,
+                width,
+                args.fps,
+            )
+
+        torch.cuda.synchronize()
+        row = {
+            "scene": record.scene_id,
+            "base_image": record.frames[record.base_index]["original_filename"],
+            "voxels": len(prediction.raw.feats),
+            "iterations": prediction.refinement_iterations,
+            "image_hw": [height, width],
+            "pose_model": args.pose_model,
+            "depth_model": args.depth_model,
+            "seconds": time.perf_counter() - start,
+        }
+        records.append(row)
+        print(json.dumps(row), flush=True)
+        del prediction, batch
+        torch.cuda.empty_cache()
     (args.output / "inference.json").write_text(json.dumps(records, indent=2) + "\n")
+
+
+def is_prepared_scene(path):
+    return path.name == "scene.json" or (path / "scene.json").is_file() or any(
+        path.glob("*/scene.json")
+    )
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--input", type=Path, required=True, help="Image folder or posed scene")
+    parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--config", type=Path, default=ROOT / "configs/4k.json")
+    parser.add_argument("--pose-model", choices=["colmap", "da3", "pi3x"], default="colmap")
+    parser.add_argument("--depth-model", choices=["resplat", "pi3x", "da3"], default="resplat")
+    parser.add_argument("--iterations", type=int, choices=range(4), default=0)
+    parser.add_argument("--base", help="Optional base-image path; default is the median-yaw view")
+    parser.add_argument("--frames", type=int, default=120)
+    parser.add_argument("--fps", type=int, default=24)
+    parser.add_argument("--threads", type=int, default=4)
+    parser.add_argument("--skip-video", action="store_true")
+    args = parser.parse_args()
+    configure_threads(args.threads)
+    args.input = args.input.expanduser().resolve()
+
+    if is_prepared_scene(args.input):
+        run(args, args.input)
+        return
+    prepare_scene = import_module("4k4World.datasets.preprocess_images").prepare_scene
+    with tempfile.TemporaryDirectory(prefix="4k4world_scene_") as temporary:
+        scene = Path(temporary) / args.input.name
+        prepare_scene(
+            args.input,
+            scene,
+            method=args.pose_model,
+            base=args.base,
+            threads=args.threads,
+        )
+        run(args, scene)
 
 
 if __name__ == "__main__":

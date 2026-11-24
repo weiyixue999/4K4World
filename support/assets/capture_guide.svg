@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="420" viewBox="0 0 960 420">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0b1020"/><stop offset="1" stop-color="#151c32"/>
+    </linearGradient>
+    <marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+      <path d="M0,0 L8,4 L0,8 Z" fill="#8aa4ff"/>
+    </marker>
+  </defs>
+  <rect width="960" height="420" rx="24" fill="url(#bg)"/>
+  <path d="M175 310 Q480 48 785 310" fill="none" stroke="#4d608f" stroke-width="3" stroke-dasharray="9 10"/>
+  <circle cx="480" cy="260" r="66" fill="#273252" stroke="#8aa4ff" stroke-width="3"/>
+  <path d="M448 278 Q480 220 512 278 Z" fill="#8aa4ff" opacity=".8"/>
+  <text x="480" y="347" fill="#dce5ff" font-family="sans-serif" font-size="20" text-anchor="middle">subject</text>
+  <g fill="#dce5ff" stroke="#8aa4ff" stroke-width="3">
+    <g transform="translate(175 290) rotate(-35)"><rect x="-25" y="-16" width="50" height="32" rx="5"/><circle cx="0" cy="0" r="8" fill="#0b1020"/></g>
+    <g transform="translate(320 145) rotate(-18)"><rect x="-25" y="-16" width="50" height="32" rx="5"/><circle cx="0" cy="0" r="8" fill="#0b1020"/></g>
+    <g transform="translate(480 92)"><rect x="-25" y="-16" width="50" height="32" rx="5"/><circle cx="0" cy="0" r="8" fill="#0b1020"/></g>
+    <g transform="translate(640 145) rotate(18)"><rect x="-25" y="-16" width="50" height="32" rx="5"/><circle cx="0" cy="0" r="8" fill="#0b1020"/></g>
+    <g transform="translate(785 290) rotate(35)"><rect x="-25" y="-16" width="50" height="32" rx="5"/><circle cx="0" cy="0" r="8" fill="#0b1020"/></g>
+  </g>
+  <g stroke="#8aa4ff" stroke-width="2" marker-end="url(#arrow)" opacity=".8">
+    <path d="M190 278 L425 258"/><path d="M331 157 L432 232"/><path d="M480 110 L480 188"/><path d="M629 157 L528 232"/><path d="M770 278 L535 258"/>
+  </g>
+  <g fill="#aebfff" font-family="sans-serif" font-size="18" text-anchor="middle">
+    <text x="150" y="350">−35°</text><text x="300" y="105">−17.5°</text><text x="480" y="52">0° / base</text><text x="660" y="105">+17.5°</text><text x="810" y="350">+35°</text>
+  </g>
+</svg>

@@ -30,7 +30,6 @@ token.txt
 /trellis2/
 /train.py
 /training_runtime.py
-/test.py
 /configs/train_*.json
 /configs/local_training_4k.json
 /support/scripts/*
