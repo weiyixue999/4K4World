@@ -32,7 +32,7 @@ REQUIRED_IMPORTS = (
 
 def main() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--project-root", type=Path, default=Path(__file__).parents[1])
+    parser.add_argument("--project-root", type=Path, default=Path(__file__).parents[2])
     args = parser.parse_args()
     root = args.project_root.resolve()
     sys.path.insert(0, str(root))

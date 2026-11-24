@@ -6,9 +6,9 @@ The package directory is `4k4World`. Entry points load it through `importlib`, s
 
 ## Setup
 
-Use the existing validated environment, or install with `bash environment/install_4k_environment.sh`,
+Use the existing validated environment, or install with `bash support/environment/install_4k_environment.sh`,
 then `python -m pip install -e . --no-deps`. Provision model weights before runtime verification.
-The code map is in [docs/structure.md](docs/structure.md).
+The code map is in [support/docs/structure.md](support/docs/structure.md).
 
 ```bash
 python infer.py --input /path/to/scene --output outputs/resplat
@@ -17,7 +17,7 @@ python infer.py --input /path/to/scene --output outputs/da3 --depth-model da3
 ```
 
 Input: posed context images and `evaluation_manifest.json`, with a designated base frame.
-See [docs/input.md](docs/input.md) for the input camera convention and a manifest example.
+See [support/docs/input.md](support/docs/input.md) for the input camera convention and a manifest example.
 Only context images enter depth estimation and reconstruction. Native images are center-cropped
 to 1.875:1; aligned 960×512, 1920×1024 and 3840×2048 levels and intrinsics are derived together.
 Outputs: Gaussian PLY, source renders, spiral video and source-interpolation video.
@@ -26,4 +26,4 @@ Default: 3 error-refinement iterations, 120 video frames at 24 FPS. Use `--skip-
 `configs/4k.json` contains inference parameters only. All 17 model checkpoints load strictly.
 Weights remain local and are excluded from Git; the inference entry points do not import the local training stack.
 For transfer, copy `weights/` and `third_party/weights/` with their contents.
-See `THIRD_PARTY_NOTICES.md` and `licenses/` for upstream licensing.
+See `THIRD_PARTY_NOTICES.md` and `support/licenses/` for upstream licensing.
