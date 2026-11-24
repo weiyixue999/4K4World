@@ -7,7 +7,7 @@
 - [ ] Add a dedicated CUDA implementation for the error-refinement attribution path.
 - [ ] Release the inference code and model weights.
 
-4K4World reconstructs high-resolution, front-facing scenes from fewer than ten captured images. The current model follows our training setting and uses five input views. This repository contains the inference pipeline only.
+4K4World reconstructs high-resolution, front-facing scenes. Five input views spanning approximately $-35^\circ$ to $+35^\circ$ match our training setting and suit 4K4World best. This repository contains the inference pipeline only.
 
 ## Capture guidance
 
