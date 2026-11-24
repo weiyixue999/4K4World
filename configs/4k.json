@@ -277,7 +277,7 @@
   "pipeline": {
     "pointfusion_max_points_per_voxel": 10,
     "point_conf_threshold": 0.0,
-    "refinement_iterations": 3,
+    "refinement_iterations": 2,
     "feature_view_chunk_size": 1,
     "use_confidence_weight": false,
     "error_attribution_mode": "gaussian",

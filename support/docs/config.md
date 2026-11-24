@@ -15,7 +15,7 @@
 
 深度来源由 `--depth-model` 指定（默认ReSplat），对应的dataset适配参数和ReSplat多视图特征开关由入口统一设置，不在JSON中重复维护。
 
-迭代次数使用 `pipeline.refinement_iterations`；只有显式传入 `--iterations` 才覆盖JSON。
+迭代次数使用 `pipeline.refinement_iterations`，默认为 2；只有显式传入 `--iterations` 才覆盖JSON。
 
 本轮移除52个字段项：包括不被读取的dataset名称、固定协议忽略的dataset类型、运行时派生/覆盖的参数，以及不影响完整权重推理的checkpoint和初始化选项。对应的旧 `allow_missing_checkpoint` 标记及未读取的加载状态属性也已清除。
 

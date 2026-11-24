@@ -33,7 +33,7 @@ class ReconstructionPipeline:
         self,
         models,
         *,
-        refinement_iterations=3,
+        refinement_iterations=2,
         feature_view_chunk_size=1,
         use_confidence_weight=False,
         network_a_min_opacity=0.0,
