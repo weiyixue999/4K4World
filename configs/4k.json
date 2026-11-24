@@ -12,9 +12,7 @@
         ],
         "weights": null,
         "trainable": false,
-        "freeze_bn_stats": true,
-        "use_checkpoint": false,
-        "allow_missing_checkpoint": false
+        "freeze_bn_stats": true
       }
     },
     "dino_feature": {
@@ -28,10 +26,7 @@
         ],
         "trainable": false,
         "projection_channels": 48,
-        "projection_trainable": false,
-        "use_checkpoint": false,
-        "allow_missing_checkpoint": false,
-        "local_checkpoint": "weights/gen3d/dino_feature.pt"
+        "projection_trainable": false
       }
     },
     "cnn_dino_fusion": {
@@ -43,9 +38,7 @@
         "hidden_channels": 192,
         "dropout": 0.0,
         "chunk_size": 32768,
-        "use_checkpoint": false,
-        "use_fp16": true,
-        "allow_missing_checkpoint": false
+        "use_fp16": true
       }
     },
     "context_feature_residual": {
@@ -56,10 +49,7 @@
         "hidden_channels": 192,
         "dropout": 0.0,
         "chunk_size": 32768,
-        "use_fp16": true,
-        "use_checkpoint": false,
-        "zero_init_output": true,
-        "allow_missing_checkpoint": false
+        "use_fp16": true
       }
     },
     "point_fusion": {
@@ -70,8 +60,7 @@
         "hidden_channels": 192,
         "dropout": 0.0,
         "chunk_size": 8192,
-        "use_fp16": true,
-        "allow_missing_checkpoint": false
+        "use_fp16": true
       }
     },
     "voxel_condition": {
@@ -108,18 +97,9 @@
           "SparseResBlockS2C3d"
         ],
         "block_args": [
-          {
-            "use_checkpoint": false,
-            "checkpoint_mode": "full"
-          },
-          {
-            "use_checkpoint": false,
-            "checkpoint_mode": "full"
-          },
-          {
-            "use_checkpoint": false,
-            "checkpoint_mode": "full"
-          }
+          {},
+          {},
+          {}
         ],
         "use_fp16": true
       }
@@ -152,28 +132,14 @@
           "SparseResBlockC2S3d"
         ],
         "block_args": [
-          {
-            "use_checkpoint": false,
-            "checkpoint_mode": "full"
-          },
-          {
-            "use_checkpoint": false,
-            "checkpoint_mode": "full"
-          },
-          {
-            "use_checkpoint": false,
-            "checkpoint_mode": "full"
-          }
+          {},
+          {},
+          {}
         ],
         "use_fp16": true,
         "pred_subdiv": false,
         "gaussian_heads_per_voxel": 1,
-        "channels_per_head": 59,
-        "zero_init_opacity_delta": true,
-        "zero_init_color_residual": true,
-        "zero_init_scale_delta": true,
-        "zero_init_position_residual": true,
-        "zero_init_sh_rest": true
+        "channels_per_head": 59
       }
     },
     "image_2k_local_feature": {
@@ -182,8 +148,7 @@
         "input_channels": 3,
         "local_channels": 16,
         "downscale_factor": 2,
-        "trainable": false,
-        "use_checkpoint": false
+        "trainable": false
       }
     },
     "image_2k_context_feature": {
@@ -197,9 +162,7 @@
         ],
         "weights": null,
         "trainable": false,
-        "freeze_bn_stats": true,
-        "use_checkpoint": false,
-        "allow_missing_checkpoint": false
+        "freeze_bn_stats": true
       }
     },
     "image_2k_point_fusion": {
@@ -211,9 +174,7 @@
         "out_channels": 192,
         "dropout": 0.0,
         "chunk_size": 32768,
-        "use_fp16": true,
-        "use_checkpoint": false,
-        "allow_missing_checkpoint": false
+        "use_fp16": true
       }
     },
     "image_2k_voxel_refiner": {
@@ -224,10 +185,7 @@
         "bottleneck_blocks": 2,
         "mlp_ratio": 2.0,
         "dense_chunk_size": 65536,
-        "use_checkpoint": false,
-        "checkpoint_mode": "dense_only",
-        "use_fp16": true,
-        "allow_missing_checkpoint": false
+        "use_fp16": true
       }
     },
     "image_2k_gaussian_head": {
@@ -235,9 +193,7 @@
       "args": {
         "in_channels": 192,
         "out_channels": 59,
-        "chunk_size": 65536,
-        "use_checkpoint": false,
-        "allow_missing_checkpoint": false
+        "chunk_size": 65536
       }
     },
     "image_4k_point_fusion": {
@@ -249,9 +205,7 @@
         "out_channels": 192,
         "dropout": 0.0,
         "chunk_size": 32768,
-        "use_fp16": true,
-        "use_checkpoint": false,
-        "allow_missing_checkpoint": false
+        "use_fp16": true
       }
     },
     "image_4k_voxel_refiner": {
@@ -262,10 +216,7 @@
         "bottleneck_blocks": 2,
         "mlp_ratio": 2.0,
         "dense_chunk_size": 65536,
-        "use_checkpoint": false,
-        "checkpoint_mode": "dense_only",
-        "use_fp16": true,
-        "allow_missing_checkpoint": false
+        "use_fp16": true
       }
     },
     "image_4k_gaussian_head": {
@@ -273,9 +224,7 @@
       "args": {
         "in_channels": 192,
         "out_channels": 59,
-        "chunk_size": 65536,
-        "use_checkpoint": false,
-        "allow_missing_checkpoint": false
+        "chunk_size": 65536
       }
     },
     "gaussian_error_voxel_refiner": {
@@ -285,18 +234,12 @@
         "error_channels": 205,
         "bottleneck_channels": 384,
         "bottleneck_blocks": 2,
-        "use_checkpoint": true,
-        "checkpoint_mode": "full",
         "use_fp16": true
       }
     }
   },
   "dataset": {
-    "name": "FrustumDepth2Voxel4KDataset",
     "args": {
-      "dataset_types": [
-        "dl3dv_selected_4k"
-      ],
       "max_image_side": 960,
       "image_2k_max_side": 1920,
       "plane_downsample": 1,
@@ -305,20 +248,11 @@
         960
       ],
       "depth_downsample": 1,
-      "resplat_depth_args": {
-        "return_multiview_feature": true
-      },
       "depth_edge_rtol": null,
       "estimate_loads": false,
       "render_mask_erosion_pixels": 0,
       "profile_io_timing": false,
-      "dataset_preprocess_args": {
-        "dl3dv_selected_4k": {
-          "depth_source": "resplat"
-        }
-      },
-      "image_4k_max_side": 3840,
-      "scene_scale_ratio": 10.0
+      "image_4k_max_side": 3840
     }
   },
   "checkpoints": {

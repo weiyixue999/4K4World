@@ -25,7 +25,6 @@ class HighResolutionGaussianHead(nn.Module):
     remain unchanged.
     """
 
-    allow_missing_checkpoint = True
     ddp_broadcast_buffers = False
 
     def __init__(
@@ -35,7 +34,6 @@ class HighResolutionGaussianHead(nn.Module):
         chunk_size: int = 65536,
         use_checkpoint: bool = True,
         initialization_mode: Literal["network_a", "960p_residual"] = "network_a",
-        allow_missing_checkpoint: bool = True,
     ):
         super().__init__()
         self.in_channels = int(in_channels)
@@ -50,7 +48,6 @@ class HighResolutionGaussianHead(nn.Module):
         self.initialization_mode = str(initialization_mode)
         if self.initialization_mode not in {"network_a", "960p_residual"}:
             raise ValueError(f"Unsupported initialization_mode={self.initialization_mode!r}")
-        self.allow_missing_checkpoint = bool(allow_missing_checkpoint)
         self.output_layer = sp.SparseLinear(self.in_channels, self.out_channels)
         if self.initialization_mode == "960p_residual":
             self._initialize_like_960p_decoder()
@@ -149,7 +146,6 @@ class HighResolutionVoxelRefiner(nn.Module):
         zero initialized, so the initial result is exactly Network A's feature.
     """
 
-    allow_missing_checkpoint = True
     ddp_broadcast_buffers = False
 
     def __init__(
@@ -162,7 +158,6 @@ class HighResolutionVoxelRefiner(nn.Module):
         use_checkpoint: bool = True,
         checkpoint_mode: Literal["full", "dense_only"] = "dense_only",
         use_fp16: bool = True,
-        allow_missing_checkpoint: bool = True,
     ):
         super().__init__()
         self.channels = int(channels)
@@ -174,7 +169,6 @@ class HighResolutionVoxelRefiner(nn.Module):
         self.checkpoint_mode = checkpoint_mode
         if self.checkpoint_mode not in {"full", "dense_only"}:
             raise ValueError(f"Unsupported checkpoint_mode={self.checkpoint_mode!r}")
-        self.allow_missing_checkpoint = bool(allow_missing_checkpoint)
         self.compute_dtype = torch.float16 if use_fp16 else torch.float32
 
         self.highres_encoder = nn.Sequential(

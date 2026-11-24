@@ -24,7 +24,6 @@ class MultiResolutionLocalFeatureExtractor(nn.Module):
     可训练参数，也不会进行插值或空间平均。
     """
 
-    allow_missing_checkpoint = True
     ddp_broadcast_buffers = False
 
     def __init__(
@@ -101,7 +100,6 @@ class DinoV2MultiLayerFeatureExtractor(nn.Module):
     observation builder where the target plane resolution is known.
     """
 
-    allow_missing_checkpoint = True
     ddp_broadcast_buffers = False
     ddp_find_unused_parameters = True
 
@@ -113,14 +111,12 @@ class DinoV2MultiLayerFeatureExtractor(nn.Module):
         projection_channels=None,
         projection_trainable=True,
         use_checkpoint=False,
-        allow_missing_checkpoint=True,
     ):
         super().__init__()
         checkpoint_path = None if local_checkpoint is None else Path(local_checkpoint).expanduser()
         has_local_checkpoint = checkpoint_path is not None and checkpoint_path.is_file()
         self.block_indices = tuple((int(index) for index in block_indices))
         self.use_checkpoint = bool(use_checkpoint)
-        self.allow_missing_checkpoint = bool(allow_missing_checkpoint)
         self.backbone = torch.hub.load(
             str(Path(__file__).resolve().parents[2] / "third_party" / "dinov2"),
             "dinov2_vitb14",
@@ -222,7 +218,6 @@ class MobileNetV3FeatureExtractor(nn.Module):
     projector upsamples them separately before channel concatenation.
     """
 
-    allow_missing_checkpoint = True
     ddp_broadcast_buffers = False
 
     def __init__(
@@ -231,7 +226,6 @@ class MobileNetV3FeatureExtractor(nn.Module):
         variant="small",
         weights="DEFAULT",
         trainable=True,
-        allow_missing_checkpoint=True,
         freeze_bn_stats=True,
         use_checkpoint=False,
     ):
@@ -300,7 +294,6 @@ class MobileNetV3FeatureExtractor(nn.Module):
             raise ValueError(f"Duplicate MobileNet layers are not allowed: {self.layers}")
         self.layer_idx = max(self.layer_indices)
         self.out_channels = sum((channel_by_layer[idx] for idx in self.layer_indices))
-        self.allow_missing_checkpoint = bool(allow_missing_checkpoint)
         self.freeze_bn_stats = bool(freeze_bn_stats)
         self.use_checkpoint = bool(use_checkpoint)
         self.set_trainable(trainable)

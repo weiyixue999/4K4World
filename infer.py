@@ -55,14 +55,17 @@ def main():
     )
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--depth-model", choices=["resplat", "pi3x", "da3"], default="resplat")
-    parser.add_argument("--iterations", type=int, default=3)
+    parser.add_argument(
+        "--iterations", type=int, default=None, help="Override the config refinement count"
+    )
     parser.add_argument("--frames", type=int, default=120)
     parser.add_argument("--fps", type=int, default=24)
     parser.add_argument("--skip-video", action="store_true")
     args = parser.parse_args()
     configure_threads()
     config = load_config(args.config)
-    config["pipeline"]["refinement_iterations"] = args.iterations
+    if args.iterations is not None:
+        config["pipeline"]["refinement_iterations"] = args.iterations
     config["pipeline"]["use_multiview_feature"] = args.depth_model == "resplat"
     dataset = Frustum4KInferenceDataset(
         args.input, preprocess_args=dataset_args(config, args.depth_model)

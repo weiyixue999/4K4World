@@ -12,8 +12,6 @@ from torch.utils.checkpoint import checkpoint
 class ContextFeatureResidual(nn.Module):
     """把同一 point 的上下文化描述符作为 residual 注入视觉特征。"""
 
-    allow_missing_checkpoint = True
-
     def __init__(
         self,
         in_channels: int = 128,
@@ -24,14 +22,12 @@ class ContextFeatureResidual(nn.Module):
         use_fp16: bool = False,
         use_checkpoint: bool = True,
         zero_init_output: bool = True,
-        allow_missing_checkpoint: bool = True,
     ):
         super().__init__()
         self.in_channels = int(in_channels)
         self.out_channels = int(out_channels)
         self.chunk_size = int(chunk_size)
         self.use_checkpoint = bool(use_checkpoint)
-        self.allow_missing_checkpoint = bool(allow_missing_checkpoint)
         self.proj = nn.Sequential(
             nn.LayerNorm(self.in_channels),
             nn.Linear(self.in_channels, int(hidden_channels)),
@@ -47,7 +43,6 @@ class ContextFeatureResidual(nn.Module):
 
     def convert_to_fp16(self):
         self.half()
-
 
     def forward(self, visual, context):
         if visual.ndim != 2 or visual.shape[1] != self.out_channels:
@@ -78,8 +73,6 @@ class ContextFeatureResidual(nn.Module):
 class CnnDinoConcatFusion(nn.Module):
     """Concatenate point-aligned CNN/DINO descriptors and project once."""
 
-    allow_missing_checkpoint = True
-
     def __init__(
         self,
         cnn_channels=192,
@@ -90,7 +83,6 @@ class CnnDinoConcatFusion(nn.Module):
         chunk_size=32768,
         use_checkpoint=False,
         use_fp16=False,
-        allow_missing_checkpoint=True,
     ):
         super().__init__()
         self.cnn_channels = int(cnn_channels)
@@ -98,7 +90,6 @@ class CnnDinoConcatFusion(nn.Module):
         self.out_channels = int(out_channels)
         self.chunk_size = int(chunk_size)
         self.use_checkpoint = bool(use_checkpoint)
-        self.allow_missing_checkpoint = bool(allow_missing_checkpoint)
         input_channels = self.cnn_channels + self.dino_channels
         self.proj = nn.Sequential(
             nn.LayerNorm(input_channels),
@@ -112,7 +103,6 @@ class CnnDinoConcatFusion(nn.Module):
 
     def convert_to_fp16(self):
         self.half()
-
 
     def _forward_chunk(self, cnn, dino):
         return self.proj(torch.cat([cnn, dino], dim=-1))
@@ -151,7 +141,6 @@ class HighResolutionPointFeatureFusion(nn.Module):
     ``owner/rank``，point-to-voxel 聚合由 ``multiviewfusion.py`` 负责。
     """
 
-    allow_missing_checkpoint = True
     ddp_broadcast_buffers = False
 
     def __init__(
@@ -164,7 +153,6 @@ class HighResolutionPointFeatureFusion(nn.Module):
         chunk_size: int = 32768,
         use_fp16: bool = True,
         use_checkpoint: bool = True,
-        allow_missing_checkpoint: bool = True,
     ):
         super().__init__()
         self.local_channels = int(local_channels)
@@ -172,7 +160,6 @@ class HighResolutionPointFeatureFusion(nn.Module):
         self.out_channels = int(out_channels)
         self.chunk_size = int(chunk_size)
         self.use_checkpoint = bool(use_checkpoint)
-        self.allow_missing_checkpoint = bool(allow_missing_checkpoint)
         if (
             min(
                 self.local_channels,
@@ -196,7 +183,6 @@ class HighResolutionPointFeatureFusion(nn.Module):
 
     def convert_to_fp16(self):
         self.half()
-
 
     def _forward_chunk(self, local_features, context_features):
         dtype = self.mlp[0].weight.dtype

@@ -86,7 +86,6 @@ class ReconstructionPipeline:
         scale_factor_mode="bounded_sigmoid",
         position_offset_range=1.0,
         opacity_mode="layered_base_delta",
-        **kwargs,
     ):
         for model in models.values():
             model.requires_grad_(False)

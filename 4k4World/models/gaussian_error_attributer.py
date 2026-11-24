@@ -16,7 +16,6 @@ class GaussianErrorAttributer(nn.Module):
     context camera、GT RGB 和 mask。
     """
 
-    allow_missing_checkpoint = True
     ddp_broadcast_buffers = False
 
     def __init__(

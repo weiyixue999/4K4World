@@ -61,8 +61,6 @@ class MeanFeatureFusion(nn.Module):
     QueryFeatureFusion checkpoint, so those weights remain reusable.
     """
 
-    allow_missing_checkpoint = True
-
     def __init__(
         self,
         in_channels: int,
@@ -71,14 +69,12 @@ class MeanFeatureFusion(nn.Module):
         dropout: float = 0.0,
         chunk_size: int = 32768,
         use_fp16: bool = False,
-        allow_missing_checkpoint: bool = True,
     ):
         super().__init__()
         self.in_channels = int(in_channels)
         self.out_channels = int(out_channels)
         self.hidden_channels = int(hidden_channels)
         self.chunk_size = int(chunk_size)
-        self.allow_missing_checkpoint = bool(allow_missing_checkpoint)
         self.input_proj = nn.Sequential(
             nn.LayerNorm(self.in_channels),
             nn.Linear(self.in_channels, self.hidden_channels),
@@ -91,7 +87,6 @@ class MeanFeatureFusion(nn.Module):
 
     def convert_to_fp16(self):
         self.half()
-
 
     def forward(self, features):
         if features.ndim != 2 or features.shape[-1] != self.in_channels:

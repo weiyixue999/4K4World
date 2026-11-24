@@ -24,6 +24,7 @@ Outputs: Gaussian PLY, source renders, spiral video and source-interpolation vid
 Default: 3 error-refinement iterations, 120 video frames at 24 FPS. Use `--skip-video` to omit videos.
 
 `configs/4k.json` contains inference parameters only. All 17 model checkpoints load strictly.
+See [configuration notes](support/docs/config.md) for parameter ownership and command-line overrides.
 Weights remain local and are excluded from Git; the inference entry points do not import the local training stack.
 For transfer, copy `weights/` and `third_party/weights/` with their contents.
 See `THIRD_PARTY_NOTICES.md` and `support/licenses/` for upstream licensing.

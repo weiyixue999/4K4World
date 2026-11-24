@@ -24,7 +24,6 @@ class GaussianErrorVoxelRefiner(nn.Module):
     Gaussian head。零初始化残差头使模型初始化时严格复现 Network A feature。
     """
 
-    allow_missing_checkpoint = True
     ddp_broadcast_buffers = False
 
     def __init__(
@@ -38,7 +37,6 @@ class GaussianErrorVoxelRefiner(nn.Module):
         use_checkpoint: bool = True,
         checkpoint_mode: Literal["full", "dense_only"] = "dense_only",
         use_fp16: bool = True,
-        allow_missing_checkpoint: bool = True,
     ):
         super().__init__()
         self.feature_channels = int(feature_channels)
@@ -51,7 +49,6 @@ class GaussianErrorVoxelRefiner(nn.Module):
         self.checkpoint_mode = str(checkpoint_mode)
         if self.checkpoint_mode not in {"full", "dense_only"}:
             raise ValueError(f"Unsupported checkpoint_mode={self.checkpoint_mode!r}")
-        self.allow_missing_checkpoint = bool(allow_missing_checkpoint)
         self.compute_dtype = torch.float16 if use_fp16 else torch.float32
         self.error_encoder = nn.Sequential(
             LayerNorm32(self.error_channels),

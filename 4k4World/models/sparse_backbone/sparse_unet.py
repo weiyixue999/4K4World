@@ -363,7 +363,6 @@ class SparseUNetEncoder(nn.Module):
         """
         self.blocks.apply(convert_module_to_f16)
 
-
     def initialize_weights(self) -> None:
         # Initialize transformer layers:
         def _basic_init(module):
@@ -442,7 +441,6 @@ class SparseUNetDecoder(nn.Module):
         Convert the torso of the model to float16.
         """
         self.blocks.apply(convert_module_to_f16)
-
 
     def initialize_weights(self) -> None:
         # Initialize transformer layers:
