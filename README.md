@@ -1,6 +1,13 @@
 # 4K4World
 
-4K4World reconstructs a high-resolution 3D Gaussian scene from five casually captured images. This repository contains the inference pipeline only.
+## TODO
+
+- [ ] Support substantially wider fields of view, e.g., up to 180°.
+- [ ] Release the staged training code and reproducible training configurations.
+- [ ] Add a dedicated CUDA implementation for the error-refinement attribution path.
+- [ ] Release the inference code and model weights.
+
+4K4World reconstructs high-resolution, front-facing scenes from fewer than ten captured images. The current model follows our training setting and uses five input views. This repository contains the inference pipeline only.
 
 ## Capture guidance
 
@@ -124,10 +131,5 @@ Each reconstructed scene contains:
 - an `inference.json` runtime summary.
 
 Use `--skip-video` to omit videos. The inference path does not load targets, masks, metrics, trainers, or evaluation protocols.
-
-## TODO
-
-- Release the staged training code and reproducible training configurations.
-- Add a dedicated CUDA implementation for the error-refinement attribution path.
 
 See `support/licenses/` for third-party licenses.
