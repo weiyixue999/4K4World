@@ -5,6 +5,9 @@
 | 路径 | 职责 |
 |---|---|
 | `infer.py` | 命令行、遍历场景、保存图片/PLY/视频 |
+| `preprocess.py` | 普通图片输入的相机估计与格式整理入口 |
+| `4k4World/datasets/preprocess_images.py` | EXIF实物化、base选择、相机校验和manifest导出 |
+| `4k4World/datasets/frustumGS/thirdparty/camera_estimation.py` | COLMAP/DA3/PI3X三种相机估计与内参尺度恢复 |
 | `runtime.py` | 解析配置、严格加载模型权重、创建 pipeline |
 | `configs/4k.json` | 模型结构、权重、固定视图输入和前向参数；不含 optimizer 或训练配置 |
 | `4k4World/datasets/` | 读取 manifest 指定的 context；同步裁剪、内参变化、多分辨率 RGB、在线深度及点云 |

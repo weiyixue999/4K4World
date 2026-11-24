@@ -10,6 +10,16 @@ Use the existing validated environment, or install with `bash support/environmen
 then `python -m pip install -e . --no-deps`. Provision model weights before runtime verification.
 The code map is in [support/docs/structure.md](support/docs/structure.md).
 
+## Prepare unposed images
+
+```bash
+python preprocess.py --images /path/to/images --output /path/to/scene
+# Optional: --method da3 or --method pi3x; default: colmap.
+```
+
+This estimates intrinsics/poses and creates `context/` plus `evaluation_manifest.json`.
+See [preprocessing](support/docs/preprocess.md) for base selection and camera conventions.
+
 ```bash
 python infer.py --input /path/to/scene --output outputs/resplat
 python infer.py --input /path/to/scene --output outputs/pi3x --depth-model pi3x

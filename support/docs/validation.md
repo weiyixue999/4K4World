@@ -1,5 +1,15 @@
 # Extraction validation
 
+## Unposed image preprocessing
+
+COLMAP (pycolmap 4.2.1, CPU), unposed DA3 and unposed PI3X each processed the same
+five native DL3DV context images and exported complete compact scenes. All three selected
+frame_00097 as the median-optical-yaw base. Dataset parsing, native-image calibration dimensions,
+working-canvas intrinsic round trips and synthetic optical-yaw checks passed. Neural camera
+estimation used a 518×280 canvas. This verifies interface/geometry bookkeeping, not a pose-accuracy benchmark.
+The exported COLMAP scene also completed the actual reconstruction entry point with ReSplat depth,
+three refinement iterations, 1,497,457 active voxels, five 3840×2048 source renders and a Gaussian PLY.
+
 One real held-out DL3DV miniscene with five context views was used for smoke tests.
 All 17 reconstruction checkpoints loaded strictly. All networks were frozen.
 

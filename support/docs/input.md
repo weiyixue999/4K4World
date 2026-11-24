@@ -1,5 +1,7 @@
 # 推理输入
 
+只有图片而没有相机参数时，先按 [预处理说明](preprocess.md) 使用 `preprocess.py` 估计pose和内参；输出即为下面的格式。
+
 ```text
 scene/
   context/

@@ -11,6 +11,7 @@ import sys
 
 
 REQUIRED_IMPORTS = (
+    "pycolmap",
     "torch",
     "torchvision",
     "flex_gemm",
