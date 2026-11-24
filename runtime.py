@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from importlib import import_module
 import os
 from pathlib import Path
 
@@ -11,8 +12,11 @@ os.environ.setdefault("OMP_NUM_THREADS", "4")
 os.environ.setdefault("MKL_NUM_THREADS", "4")
 
 import torch
-from fourk4world import models
-from fourk4world.pipeline.frustum.reconstruction import ReconstructionPipeline
+
+models = import_module("4k4World.models")
+ReconstructionPipeline = import_module(
+    "4k4World.pipeline.frustum.reconstruction"
+).ReconstructionPipeline
 
 ROOT = Path(__file__).resolve().parent
 

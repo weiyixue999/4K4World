@@ -13,7 +13,7 @@ import numpy as np
 import torch
 import torch.nn.functional as F
 from PIL import Image
-from fourk4world.utils.data_utils import load_balanced_group_indices
+from ...utils.data_utils import load_balanced_group_indices
 from .dataset_utils import (
     adaptive_depth_size,
     build_dense_world_points,

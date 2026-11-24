@@ -69,8 +69,12 @@ def main() -> None:
             failures.append(f"missing file: {path}")
 
     try:
-        from fourk4world.datasets.frustumGS.frustum_dataset_infer import Frustum4KInferenceDataset
-        from fourk4world.pipeline.frustum.reconstruction import ReconstructionPipeline
+        Frustum4KInferenceDataset = importlib.import_module(
+            "4k4World.datasets.frustumGS.frustum_dataset_infer"
+        ).Frustum4KInferenceDataset
+        ReconstructionPipeline = importlib.import_module(
+            "4k4World.pipeline.frustum.reconstruction"
+        ).ReconstructionPipeline
         del Frustum4KInferenceDataset, ReconstructionPipeline
     except Exception as exc:
         failures.append(f"import 4K inference dataset/pipeline: {exc!r}")

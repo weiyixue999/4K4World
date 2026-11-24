@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+from importlib import import_module
 import json
 from pathlib import Path
 import time
@@ -11,8 +12,11 @@ from runtime import ROOT, load_config, build_engine, configure_threads
 import torch
 import imageio.v2 as imageio
 from torchvision.utils import save_image
-from fourk4world.datasets.frustumGS.frustum_dataset_infer import Frustum4KInferenceDataset
-from fourk4world.utils.data_utils import recursive_to_device
+
+Frustum4KInferenceDataset = import_module(
+    "4k4World.datasets.frustumGS.frustum_dataset_infer"
+).Frustum4KInferenceDataset
+recursive_to_device = import_module("4k4World.utils.data_utils").recursive_to_device
 
 
 def dataset_args(config, depth_model):
@@ -86,7 +90,7 @@ def main():
                 ).image
                 save_image(image, output / f"source_{view:02d}.png")
             if not args.skip_video:
-                from fourk4world.utils.video_utils import interpolate_poses
+                interpolate_poses = import_module("4k4World.utils.video_utils").interpolate_poses
 
                 yaw = record.context_yaw_degrees
                 ordered = poses[sorted(range(len(poses)), key=lambda j: yaw[j])]

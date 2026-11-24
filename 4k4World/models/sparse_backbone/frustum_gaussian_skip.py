@@ -19,8 +19,8 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as F
 import torch.utils.checkpoint
-from fourk4world.modules import sparse as sp
-from fourk4world.modules.utils import convert_module_to_f16, zero_module
+from ...modules import sparse as sp
+from ...modules.utils import convert_module_to_f16, zero_module
 from .frustum_gaussian import FrustumGaussianDecoder, FrustumGaussianEncoder
 
 _SKIP_CACHE_KEY = "frustum_gaussian_unet_encoder_skip"

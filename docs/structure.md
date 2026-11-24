@@ -1,21 +1,21 @@
 # Infer-only 代码职责
 
-本仓库的发布接口为 infer-only，不通过 trainer 执行前向。旧 `trellis2/` 训练代码保留在本地并由 `.gitignore` 排除，发布的 Python 包为 `fourk4world`。
+本仓库的发布接口为 infer-only，不通过 trainer 执行前向。旧 `trellis2/` 训练代码保留在本地并由 `.gitignore` 排除，发布的 Python 包为 `4k4World`。
 
 | 路径 | 职责 |
 |---|---|
 | `infer.py` | 命令行、遍历场景、保存图片/PLY/视频 |
 | `runtime.py` | 解析配置、严格加载模型权重、创建 pipeline |
 | `configs/4k.json` | 模型结构、权重、固定视图输入和前向参数；不含 optimizer 或训练配置 |
-| `fourk4world/datasets/` | 读取 manifest 指定的 context；同步裁剪、内参变化、多分辨率 RGB、在线深度及点云 |
-| `fourk4world/datasets/frustumGS/thirdparty/` | ReSplat、posed-PI3X、posed-DA3 深度适配 |
-| `fourk4world/pipeline/frustum/reconstruction.py` | 独立 `ReconstructionPipeline`：960P → 2K → 4K → error refinement |
-| `fourk4world/pipeline/frustum/observations.py` | 图像 feature backend、depth-point采样与 point→voxel 对应关系 |
-| `fourk4world/pipeline/camera_utils.py` | 相机参数、spiral轨迹 |
-| `fourk4world/models/` | 图像 backbone、特征融合、稀疏网络和 error refiner |
-| `fourk4world/modules/` | 稀疏 tensor 与底层算子 |
-| `fourk4world/representations/` | frustum几何、高斯参数组合、协方差与PLY |
-| `fourk4world/utils/` | batch搬运、collate分组、视频插帧 |
+| `4k4World/datasets/` | 读取 manifest 指定的 context；同步裁剪、内参变化、多分辨率 RGB、在线深度及点云 |
+| `4k4World/datasets/frustumGS/thirdparty/` | ReSplat、posed-PI3X、posed-DA3 深度适配 |
+| `4k4World/pipeline/frustum/reconstruction.py` | 独立 `ReconstructionPipeline`：960P → 2K → 4K → error refinement |
+| `4k4World/pipeline/frustum/observations.py` | 图像 feature backend、depth-point采样与 point→voxel 对应关系 |
+| `4k4World/pipeline/camera_utils.py` | 相机参数、spiral轨迹 |
+| `4k4World/models/` | 图像 backbone、特征融合、稀疏网络和 error refiner |
+| `4k4World/modules/` | 稀疏 tensor 与底层算子 |
+| `4k4World/representations/` | frustum几何、高斯参数组合、协方差与PLY |
+| `4k4World/utils/` | batch搬运、collate分组、视频插帧 |
 | `third_party/` | vendored依赖与独立深度模型代码 |
 
 没有训练数据的发现/选帧策略，因此没有 `ml-sharp-*` 模式。context及base由manifest明确指定；target图片不会读取，不参与深度推理或重建。

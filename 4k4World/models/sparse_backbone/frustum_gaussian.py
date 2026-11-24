@@ -1,6 +1,6 @@
 from typing import *
 import torch
-from fourk4world.modules import sparse as sp
+from ...modules import sparse as sp
 from .sparse_unet import SparseUNetEncoder, SparseUNetDecoder
 
 

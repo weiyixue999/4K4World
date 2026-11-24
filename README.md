@@ -2,7 +2,7 @@
 
 Inference-only public entry points for the frozen 960P → 2K → 4K → iterative error-refinement pipeline.
 There is no trainer, optimizer, training entry point, or training view-selection policy.
-The Python package is `fourk4world` because Python identifiers cannot begin with a digit.
+The package directory is `4k4World`. Entry points load it through `importlib`, since ordinary Python import statements cannot start a module name with a digit.
 
 ## Setup
 
