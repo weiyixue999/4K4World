@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Fail fast on the runtime pieces required by GEN3D 4K training."""
+"""Fail fast on the runtime pieces required by GEN3D 4K inference."""
 
 from __future__ import annotations
 
@@ -22,8 +22,6 @@ REQUIRED_IMPORTS = (
     "einops",
     "timm",
     "transformers",
-    "lpips",
-    "tensorboard",
     "yaml",
     "easydict",
     "safetensors",
@@ -71,16 +69,11 @@ def main() -> None:
             failures.append(f"missing file: {path}")
 
     try:
-        from trellis2.datasets.frustumGS.frustum_depth2voxel_dataset import (
-            FrustumDepth2Voxel4KDataset,
-        )
-        from trellis2.trainers.frustum.gaussian_4k_error_refiner_trainer import (
-            GaussianErrorRefinerTrainer4K,
-        )
-
-        del FrustumDepth2Voxel4KDataset, GaussianErrorRefinerTrainer4K
+        from fourk4world.datasets.frustumGS.frustum_dataset_infer import Frustum4KInferenceDataset
+        from fourk4world.pipeline.frustum.reconstruction import ReconstructionPipeline
+        del Frustum4KInferenceDataset, ReconstructionPipeline
     except Exception as exc:
-        failures.append(f"import active 4K dataset/trainer: {exc!r}")
+        failures.append(f"import 4K inference dataset/pipeline: {exc!r}")
 
     print(
         json.dumps(

@@ -25,3 +25,17 @@ validation/
 token.txt
 *.pem
 *.key
+
+# Local training/research stack: retained on disk, excluded from inference release.
+/trellis2/
+/train.py
+/training_runtime.py
+/test.py
+/configs/train_*.json
+/configs/local_training_4k.json
+/scripts/*
+!/scripts/package_release.py
+/docs/staged_training.md
+/docs/release_audit.md
+/docs/cleanup_inventory.md
+/docs/data_format.md

@@ -3,13 +3,13 @@ requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "gen3d-release"
+name = "fourk4world-infer"
 version = "0.1.0"
 description = "Sparse frustum Gaussian reconstruction with 2K/4K lifting and render-error refinement"
 requires-python = ">=3.10"
 
 [tool.setuptools.packages.find]
-include = ["trellis2*", "third_party*"]
+include = ["fourk4world*", "third_party*"]
 namespaces = true
 
 [tool.ruff]

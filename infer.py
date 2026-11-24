@@ -11,8 +11,8 @@ from runtime import ROOT, load_config, build_engine, configure_threads
 import torch
 import imageio.v2 as imageio
 from torchvision.utils import save_image
-from trellis2.datasets.frustumGS.frustum_dataset_infer import Frustum4KInferenceDataset
-from trellis2.utils.data_utils import recursive_to_device
+from fourk4world.datasets.frustumGS.frustum_dataset_infer import Frustum4KInferenceDataset
+from fourk4world.utils.data_utils import recursive_to_device
 
 
 def dataset_args(config, depth_model):
@@ -58,13 +58,13 @@ def main():
     args = parser.parse_args()
     configure_threads()
     config = load_config(args.config)
-    config["trainer"]["args"]["refinement_iterations"] = args.iterations
-    config["trainer"]["args"]["use_multiview_feature"] = args.depth_model == "resplat"
+    config["pipeline"]["refinement_iterations"] = args.iterations
+    config["pipeline"]["use_multiview_feature"] = args.depth_model == "resplat"
     dataset = Frustum4KInferenceDataset(
         args.input, preprocess_args=dataset_args(config, args.depth_model)
     )
     args.output.mkdir(parents=True, exist_ok=True)
-    engine = build_engine(config, dataset, args.output)
+    engine = build_engine(config)
     records = []
     for index, record in enumerate(dataset.evaluation_records):
         start = time.perf_counter()
@@ -86,7 +86,7 @@ def main():
                 ).image
                 save_image(image, output / f"source_{view:02d}.png")
             if not args.skip_video:
-                from trellis2.utils.video_utils import interpolate_poses
+                from fourk4world.utils.video_utils import interpolate_poses
 
                 yaw = record.context_yaw_degrees
                 ordered = poses[sorted(range(len(poses)), key=lambda j: yaw[j])]

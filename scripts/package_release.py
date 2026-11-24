@@ -1,6 +1,7 @@
 """Create a source-only archive, excluding weights, outputs and local validation."""
 
 import argparse
+import subprocess
 from pathlib import Path
 from zipfile import ZipFile, ZIP_DEFLATED
 
@@ -22,7 +23,13 @@ def main():
     }
     args.output.parent.mkdir(parents=True, exist_ok=True)
     with ZipFile(args.output, "w", ZIP_DEFLATED, compresslevel=9) as archive:
-        for path in sorted(root.rglob("*")):
+        # Use the repository's release boundary, not every local research file.
+        entries = subprocess.check_output(
+            ["git", "ls-files", "--cached", "--others", "--exclude-standard", "-z"],
+            cwd=root,
+        ).decode().split("\0")
+        for relative_name in sorted(set(filter(None, entries))):
+            path = root / relative_name
             if not path.is_file() or path.resolve() == args.output.resolve():
                 continue
             relative = path.relative_to(root)
