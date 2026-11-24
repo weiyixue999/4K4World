@@ -1,0 +1,8 @@
+name: gen3d-release
+channels:
+  - conda-forge
+dependencies:
+  - python=3.10
+  - pip
+  - ninja
+  - ffmpeg

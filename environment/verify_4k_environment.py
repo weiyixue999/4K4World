@@ -1,0 +1,106 @@
+#!/usr/bin/env python3
+"""Fail fast on the runtime pieces required by GEN3D 4K training."""
+
+from __future__ import annotations
+
+import argparse
+import importlib
+import json
+from pathlib import Path
+import sys
+
+
+REQUIRED_IMPORTS = (
+    "torch",
+    "torchvision",
+    "flex_gemm",
+    "gsplat",
+    "cv2",
+    "PIL",
+    "numpy",
+    "scipy",
+    "einops",
+    "timm",
+    "transformers",
+    "lpips",
+    "tensorboard",
+    "yaml",
+    "easydict",
+    "safetensors",
+    "kornia",
+    "imageio",
+)
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--project-root", type=Path, default=Path(__file__).parents[1])
+    args = parser.parse_args()
+    root = args.project_root.resolve()
+    sys.path.insert(0, str(root))
+
+    failures = []
+    versions = {}
+    for name in REQUIRED_IMPORTS:
+        try:
+            module = importlib.import_module(name)
+            versions[name] = getattr(module, "__version__", "unknown")
+        except Exception as exc:  # report every missing dependency in one pass
+            failures.append(f"import {name}: {exc!r}")
+
+    import torch
+
+    if not torch.cuda.is_available():
+        failures.append("torch.cuda.is_available() is False")
+    else:
+        try:
+            x = torch.randn(64, 64, device="cuda", dtype=torch.float16)
+            y = x @ x
+            torch.cuda.synchronize()
+            if not torch.isfinite(y).all():
+                failures.append("CUDA fp16 matmul produced non-finite output")
+        except Exception as exc:
+            failures.append(f"CUDA fp16 smoke test: {exc!r}")
+
+    required_files = (
+        root / "third_party/weights/resplat/resplat-base-dl3dv-512x960-view8-8179ed87.pth",
+        root / "configs/4k.json",
+    )
+    for path in required_files:
+        if not path.is_file():
+            failures.append(f"missing file: {path}")
+
+    try:
+        from trellis2.datasets.frustumGS.frustum_depth2voxel_dataset import (
+            FrustumDepth2Voxel4KDataset,
+        )
+        from trellis2.trainers.frustum.gaussian_4k_error_refiner_trainer import (
+            GaussianErrorRefinerTrainer4K,
+        )
+
+        del FrustumDepth2Voxel4KDataset, GaussianErrorRefinerTrainer4K
+    except Exception as exc:
+        failures.append(f"import active 4K dataset/trainer: {exc!r}")
+
+    print(
+        json.dumps(
+            {
+                "python_packages": versions,
+                "torch": torch.__version__,
+                "torch_cuda_runtime": torch.version.cuda,
+                "cuda_available": torch.cuda.is_available(),
+                "gpu_count": torch.cuda.device_count(),
+                "gpus": [
+                    torch.cuda.get_device_name(index) for index in range(torch.cuda.device_count())
+                ],
+            },
+            indent=2,
+        )
+    )
+    if failures:
+        raise SystemExit("4K environment verification failed:\n- " + "\n- ".join(failures))
+    print("4K environment verification passed.")
+
+
+if __name__ == "__main__":
+    main()
