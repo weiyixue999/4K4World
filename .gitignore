@@ -10,6 +10,8 @@ dist/
 weights/
 third_party/weights/
 outputs/
+/outputs_*/
+/examples/1_1_test*/
 validation/
 *.pt
 *.pth

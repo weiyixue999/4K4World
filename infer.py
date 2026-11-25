@@ -37,6 +37,21 @@ def write_video(path, poses, intrinsic, engine, height, width, fps):
             writer.append_data(frame)
 
 
+def render_camera(batch, record, view, resolution, image_mode):
+    """Keep the original camera aspect ratio when reconstruction RGB is stretched."""
+    if image_mode == "crop":
+        height, width = batch[f"x_{resolution}_ref_image"].shape[-2:]
+        return batch[f"x_{resolution}_image_intrinsic"][0, view], height, width
+    frame = record.frames[view]
+    long_side = max(batch[f"x_{resolution}_ref_image"].shape[-2:])
+    scale = long_side / max(frame["width"], frame["height"])
+    width = max(2, round(frame["width"] * scale / 2) * 2)
+    height = max(2, round(frame["height"] * scale / 2) * 2)
+    intrinsic = batch["x_image_intrinsic"].new_tensor(frame["normalized_intrinsic"])
+    intrinsic *= intrinsic.new_tensor([width, height, width, height])
+    return intrinsic, height, width
+
+
 @torch.no_grad()
 def reconstruct(engine, batch):
     prediction = engine._forward_refinement(batch)
@@ -49,11 +64,13 @@ def run(args, scene_path):
     config = load_config(args.config)
     config["pipeline"]["refinement_iterations"] = args.iterations
     config["pipeline"]["use_multiview_feature"] = args.depth_model == "unimatch"
+    geometry = dataset_args(config, args.depth_model)
+    geometry["image_mode"] = args.image_mode
     dataset = Frustum4KInferenceDataset(
         scene_path,
         depth_model=args.depth_model,
         base=args.base,
-        **dataset_args(config, args.depth_model),
+        **geometry,
     )
     args.output.mkdir(parents=True, exist_ok=True)
     engine = build_engine(config)
@@ -69,12 +86,14 @@ def run(args, scene_path):
         poses = batch["x_c2w"][0].float()
         base = int(batch["x_ref_view_idx"].reshape(-1)[0])
         resolution = engine.output_resolution
-        intrinsic = batch[f"x_{resolution}_image_intrinsic"][0, base]
-        height, width = batch[f"x_{resolution}_ref_image"].shape[-2:]
+        intrinsic, height, width = render_camera(
+            batch, record, base, resolution, args.image_mode
+        )
         for view, pose in enumerate(poses):
-            image = engine._render_view(
-                pose, batch[f"x_{resolution}_image_intrinsic"][0, view], height, width
-            ).image
+            view_intrinsic, view_h, view_w = render_camera(
+                batch, record, view, resolution, args.image_mode
+            )
+            image = engine._render_view(pose, view_intrinsic, view_h, view_w).image
             save_image(image, output / f"source_{view:02d}.png")
 
         if not args.skip_video:
@@ -109,6 +128,7 @@ def run(args, scene_path):
             "image_hw": [height, width],
             "pose_model": args.pose_model if args.input_mode == "unposed" else "provided",
             "depth_model": args.depth_model,
+            "image_mode": args.image_mode,
             "seconds": time.perf_counter() - start,
         }
         attributer = engine.error_attributer
@@ -128,6 +148,10 @@ def main():
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--config", type=Path, default=ROOT / "configs/4k.json")
     parser.add_argument("--input-mode", choices=["unposed", "posed"], default="unposed")
+    parser.add_argument(
+        "--image-mode", choices=["crop", "resize"], default="crop",
+        help="crop: center-crop to 1.875:1; resize: stretch for reconstruction, render at the original aspect ratio",
+    )
     parser.add_argument("--pose-model", choices=["colmap", "da3", "pi3x"], default="colmap")
     parser.add_argument("--depth-model", choices=["unimatch", "pi3x", "da3"], default="unimatch")
     parser.add_argument("--iterations", type=int, choices=range(4), default=0)

@@ -65,6 +65,8 @@ def _load_record(manifest_path, requested_base=None):
                 "image_path": image_path,
                 "image_2k_path": image_path,
                 "image_4k_path": image_path,
+                "width": int(width),
+                "height": int(height),
                 "c2w": np.asarray(metadata["c2w"], dtype=np.float32) @ conversion,
                 "normalized_intrinsic": np.asarray(
                     [

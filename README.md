@@ -48,6 +48,7 @@ The default settings are:
 - depth estimation: `unimatch`;
 - refinement iterations: `0`;
 - base view: the median optical-axis yaw after pose estimation.
+- image mode: `crop`.
 
 All may be selected at inference time:
 
@@ -62,6 +63,31 @@ python infer.py \
 ```
 
 `--pose-model` accepts `colmap`, `da3`, or `pi3x`. `--depth-model` accepts `unimatch`, `da3`, or `pi3x`. `--base` is optional and may be an absolute path or filename. Without it, the trajectory-middle view is selected from the estimated camera optical-axis yaw.
+
+### Image modes
+
+Both modes work with posed and unposed input. Camera estimation uses the original,
+EXIF-oriented images before reconstruction preprocessing; images are not undistorted.
+
+- `--image-mode crop` (default): center-crop to 1.875:1 and resize to 3840×2048.
+  Rendering uses this cropped camera and the same landscape output size.
+- `--image-mode resize`: directly resize the complete image to 3840×2048 without
+  cropping. Scale horizontal and vertical intrinsics independently for reconstruction.
+  Final images and videos are rendered directly with the original camera aspect ratio
+  and corresponding intrinsics, with a longest side of 3840. For example, a 2048×3840
+  portrait image produces 2048×3840 renders, not stretched landscape renders.
+
+Both modes build a 960×512×402 frustum lattice and aligned 960×512, 1920×1024,
+and 3840×2048 image levels (sizes are width×height). The 2K configuration stops at
+1920×1024; in `resize` mode its renders preserve the original aspect ratio with a
+longest side of 1920.
+
+```bash
+python infer.py \
+  --input /path/to/images \
+  --output outputs/example_resize \
+  --image-mode resize
+```
 
 To reconstruct at 2K only, use `configs/2k.json` with zero error-refinement iterations:
 
@@ -83,6 +109,7 @@ This configuration ends at the 2K Gaussian head, loads only the 960P and 2K mode
 | `--output` | required | Output directory |
 | `--config` | `configs/4k.json` | Model, checkpoint and frustum configuration |
 | `--input-mode` | `unposed` | `unposed` estimates cameras from images; `posed` reads `scene.json` |
+| `--image-mode` | `crop` | `crop`: centered 1.875:1 crop; `resize`: stretch for reconstruction and render at the original aspect ratio |
 | `--pose-model` | `colmap` | Camera estimator for raw images: `colmap`, `da3`, or `pi3x` |
 | `--depth-model` | `unimatch` | Online depth model: `unimatch`, `da3`, or `pi3x` |
 | `--iterations` | `0` | Error-refinement iterations; valid values are `0`, `1`, `2`, and `3` |
@@ -96,7 +123,7 @@ This configuration ends at the 2K Gaussian head, loads only the 960P and 2K mode
 
 1. **Camera estimation.** Raw images are EXIF-oriented once. COLMAP, DA3, or PI3X estimates intrinsics and camera-to-world poses. A prepared `scene.json` skips this step.
 2. **Base selection.** Cameras are ordered by optical-axis yaw. The median-yaw view becomes the base unless `--base` is provided. All poses are then expressed in the base-camera coordinate system.
-3. **Aligned image pyramid.** Each native image receives one centered 1.875:1 crop. That crop produces aligned 960×512, 1920×1024, and 3840×2048 tensors, and the intrinsics are transformed with the same crop and resize.
+3. **Aligned image pyramid.** Center-crop (`crop`) or directly resize (`resize`) each native image to the reconstruction canvas. Produce aligned 960×512, 1920×1024, and 3840×2048 tensors, transforming intrinsics with the same image geometry.
 4. **Posed depth.** The selected depth model predicts one depth map per context view. Depth, confidence, intrinsics, and poses are unprojected into the base coordinate system.
 5. **Sparse frustum lattice.** Valid points inside the base frustum are quantized into the non-uniform frustum lattice and aggregated into sparse voxel features.
 6. **Coarse reconstruction.** The frozen 960P sparse network predicts the initial Gaussian scene.

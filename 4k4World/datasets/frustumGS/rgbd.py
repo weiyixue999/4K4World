@@ -53,6 +53,7 @@ class FrustumDepth2Voxel4KDatasetBasic:
         include_4k=True,
         plane_downsample=1,
         center_crop_size=(512, 960),
+        image_mode="crop",
         scene_scale_ratio=10.0,
         dataset_preprocess_args=None,
         unimatch_depth_args=None,
@@ -70,6 +71,9 @@ class FrustumDepth2Voxel4KDatasetBasic:
         self.include_4k = bool(include_4k)
         self.plane_downsample = float(plane_downsample)
         self.center_crop_size = tuple(map(int, center_crop_size))
+        if image_mode not in {"crop", "resize"}:
+            raise ValueError(f"Unsupported image mode: {image_mode}")
+        self.image_mode = image_mode
         self.scene_scale_ratio = float(scene_scale_ratio)
         if self.image_2k_max_side != 2 * self.max_image_side:
             raise ValueError("2K long side must be twice the low-resolution long side")
@@ -120,6 +124,9 @@ class FrustumDepth2Voxel4KDatasetBasic:
         return target_h - target_h % 2, target_w - target_w % 2
 
     def _image_geometry(self, path):
+        if self.image_mode == "resize":
+            crop_h, crop_w = self.center_crop_size
+            return crop_h, crop_w, crop_h, crop_w, 0, 0
         with Image.open(path) as image:
             source_w, source_h = image.size
         resized_h, resized_w = self._resize_to_long_side(
@@ -139,12 +146,14 @@ class FrustumDepth2Voxel4KDatasetBasic:
         path = frame["image_4k_path"]
         with Image.open(path) as source:
             source_w, source_h = source.size
-            if source_h > source_w:
-                raise ValueError(f"Portrait input is not supported: {path}")
-            full_h, full_w = self._resize_to_long_side(
-                source_h, source_w,
-                self.image_4k_max_side if self.include_4k else self.image_2k_max_side,
-            )
+            factor = 4 if self.include_4k else 2
+            if self.image_mode == "resize":
+                full_h, full_w = factor * crop_h, factor * crop_w
+            else:
+                full_h, full_w = self._resize_to_long_side(
+                    source_h, source_w,
+                    self.image_4k_max_side if self.include_4k else self.image_2k_max_side,
+                )
             top = int(round(crop_top * full_h / resized_h))
             left = int(round(crop_left * full_w / resized_w))
             bottom = int(round((crop_top + crop_h) * full_h / resized_h))
@@ -152,7 +161,6 @@ class FrustumDepth2Voxel4KDatasetBasic:
             image = source.convert("RGB")
             if image.size != (full_w, full_h):
                 image = image.resize((full_w, full_h), Image.Resampling.LANCZOS)
-            factor = 4 if self.include_4k else 2
             image = image.crop((left, top, right, bottom)).resize(
                 (factor * crop_w, factor * crop_h), Image.Resampling.LANCZOS
             )
