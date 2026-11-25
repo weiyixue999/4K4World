@@ -13,26 +13,26 @@
   <circle cx="480" cy="95" r="54" fill="#273252" stroke="#8aa4ff" stroke-width="3"/>
   <path d="M451 112 Q480 59 509 112 Z" fill="#8aa4ff" opacity=".8"/>
   <text x="480" y="175" fill="#dce5ff" font-family="sans-serif" font-size="19" text-anchor="middle">subject</text>
-  <path d="M291 365 Q480 490 669 365" fill="none" stroke="#4d608f" stroke-width="3" stroke-dasharray="9 10"/>
+  <path d="M150 330 Q480 520 810 330" fill="none" stroke="#4d608f" stroke-width="3" stroke-dasharray="9 10"/>
   <g fill="#dce5ff" stroke="#8aa4ff" stroke-width="3">
-    <g transform="translate(291 365) rotate(-35)"><rect x="-22" y="-14" width="44" height="28" rx="5"/><circle cx="0" cy="0" r="7" fill="#0b1020"/></g>
-    <g transform="translate(381 410) rotate(-18)"><rect x="-22" y="-14" width="44" height="28" rx="5"/><circle cx="0" cy="0" r="7" fill="#0b1020"/></g>
+    <g transform="translate(150 330) rotate(-35)"><rect x="-22" y="-14" width="44" height="28" rx="5"/><circle cx="0" cy="0" r="7" fill="#0b1020"/></g>
+    <g transform="translate(315 400) rotate(-18)"><rect x="-22" y="-14" width="44" height="28" rx="5"/><circle cx="0" cy="0" r="7" fill="#0b1020"/></g>
     <g transform="translate(480 425)"><rect x="-22" y="-14" width="44" height="28" rx="5"/><circle cx="0" cy="0" r="7" fill="#0b1020"/></g>
-    <g transform="translate(579 410) rotate(18)"><rect x="-22" y="-14" width="44" height="28" rx="5"/><circle cx="0" cy="0" r="7" fill="#0b1020"/></g>
-    <g transform="translate(669 365) rotate(35)"><rect x="-22" y="-14" width="44" height="28" rx="5"/><circle cx="0" cy="0" r="7" fill="#0b1020"/></g>
+    <g transform="translate(645 400) rotate(18)"><rect x="-22" y="-14" width="44" height="28" rx="5"/><circle cx="0" cy="0" r="7" fill="#0b1020"/></g>
+    <g transform="translate(810 330) rotate(35)"><rect x="-22" y="-14" width="44" height="28" rx="5"/><circle cx="0" cy="0" r="7" fill="#0b1020"/></g>
   </g>
   <g stroke="#8aa4ff" stroke-width="2" marker-end="url(#arrow)" opacity=".8">
-    <path d="M301 350 L447 130"/>
-    <path d="M386 395 L463 140"/>
+    <path d="M164 320 L442 126"/>
+    <path d="M324 386 L460 138"/>
     <path d="M480 408 L480 150"/>
-    <path d="M574 395 L497 140"/>
-    <path d="M659 350 L513 130"/>
+    <path d="M636 386 L500 138"/>
+    <path d="M796 320 L518 126"/>
   </g>
   <g fill="#aebfff" font-family="sans-serif" font-size="17" text-anchor="middle">
-    <text x="264" y="421">−35°</text>
-    <text x="368" y="466">−17.5°</text>
+    <text x="125" y="383">−35°</text>
+    <text x="300" y="455">−17.5°</text>
     <text x="480" y="493">0° / base</text>
-    <text x="592" y="466">+17.5°</text>
-    <text x="696" y="421">+35°</text>
+    <text x="660" y="455">+17.5°</text>
+    <text x="835" y="383">+35°</text>
   </g>
 </svg>
