@@ -50,6 +50,7 @@ class FrustumDepth2Voxel4KDatasetBasic:
         max_image_side=960,
         image_2k_max_side=1920,
         image_4k_max_side=3840,
+        include_4k=True,
         plane_downsample=1,
         center_crop_size=(512, 960),
         scene_scale_ratio=10.0,
@@ -66,6 +67,7 @@ class FrustumDepth2Voxel4KDatasetBasic:
         self.max_image_side = int(max_image_side)
         self.image_2k_max_side = int(image_2k_max_side)
         self.image_4k_max_side = int(image_4k_max_side)
+        self.include_4k = bool(include_4k)
         self.plane_downsample = float(plane_downsample)
         self.center_crop_size = tuple(map(int, center_crop_size))
         self.scene_scale_ratio = float(scene_scale_ratio)
@@ -140,7 +142,8 @@ class FrustumDepth2Voxel4KDatasetBasic:
             if source_h > source_w:
                 raise ValueError(f"Portrait input is not supported: {path}")
             full_h, full_w = self._resize_to_long_side(
-                source_h, source_w, self.image_4k_max_side
+                source_h, source_w,
+                self.image_4k_max_side if self.include_4k else self.image_2k_max_side,
             )
             top = int(round(crop_top * full_h / resized_h))
             left = int(round(crop_left * full_w / resized_w))
@@ -149,10 +152,11 @@ class FrustumDepth2Voxel4KDatasetBasic:
             image = source.convert("RGB")
             if image.size != (full_w, full_h):
                 image = image.resize((full_w, full_h), Image.Resampling.LANCZOS)
+            factor = 4 if self.include_4k else 2
             image = image.crop((left, top, right, bottom)).resize(
-                (4 * crop_w, 4 * crop_h), Image.Resampling.LANCZOS
+                (factor * crop_w, factor * crop_h), Image.Resampling.LANCZOS
             )
-            image_4k = np.array(image, dtype=np.uint8, copy=True)
+            image_4k = np.array(image, dtype=np.uint8, copy=True) if self.include_4k else None
             image_2k = np.array(
                 image.resize((2 * crop_w, 2 * crop_h), Image.Resampling.LANCZOS),
                 dtype=np.uint8,
@@ -180,21 +184,23 @@ class FrustumDepth2Voxel4KDatasetBasic:
             low_k,
             torch.from_numpy(image_2k).permute(2, 0, 1).contiguous(),
             _pixel_scale(low_k, 2),
-            torch.from_numpy(image_4k).permute(2, 0, 1).contiguous(),
+            torch.from_numpy(image_4k).permute(2, 0, 1).contiguous() if self.include_4k else None,
             _pixel_scale(low_k, 4),
         )
 
     def _load_images(self, frames, geometry):
         with ThreadPoolExecutor(max_workers=min(len(frames), 8)) as pool:
             levels = list(pool.map(lambda frame: self._load_image_pyramid(frame, geometry), frames))
-        return {
+        pyramid = {
             "low": torch.stack([item[0] for item in levels]),
             "low_k": torch.stack([item[1] for item in levels]).float(),
             "2k": torch.stack([item[2] for item in levels]),
             "2k_k": torch.stack([item[3] for item in levels]).float(),
-            "4k": torch.stack([item[4] for item in levels]),
-            "4k_k": torch.stack([item[5] for item in levels]).float(),
         }
+        if self.include_4k:
+            pyramid["4k"] = torch.stack([item[4] for item in levels])
+            pyramid["4k_k"] = torch.stack([item[5] for item in levels]).float()
+        return pyramid
 
     def _estimate_depth(self, images, frames, base_index):
         provider = self._get_depth_provider()
@@ -291,15 +297,12 @@ class FrustumDepth2Voxel4KDatasetBasic:
             frames[base_index]["normalized_intrinsic"], plane_h, plane_w
         )
         pyramid["2k_k"] = _pixel_scale(image_intrinsics, 2)
-        pyramid["4k_k"] = _pixel_scale(image_intrinsics, 4)
         result = {
             "x_ref_image": low_images.float(),
             "x_intrinsic": torch.from_numpy(plane_intrinsic).float(),
             "x_image_intrinsic": image_intrinsics,
             "x_2k_ref_image": pyramid["2k"],
             "x_2k_image_intrinsic": pyramid["2k_k"],
-            "x_4k_ref_image": pyramid["4k"],
-            "x_4k_image_intrinsic": pyramid["4k_k"],
             "x_c2w": torch.from_numpy(np.stack([frame["c2w"] for frame in frames])).float(),
             "x_ref_view_idx": torch.tensor(base_index, dtype=torch.long),
             "pcd": torch.from_numpy(points).float(),
@@ -309,12 +312,17 @@ class FrustumDepth2Voxel4KDatasetBasic:
             "x_2k_render_mask": F.interpolate(
                 render_masks.float(), scale_factor=2, mode="nearest"
             ).bool(),
-            "x_4k_render_mask": F.interpolate(
-                render_masks.float(), scale_factor=4, mode="nearest"
-            ).bool(),
             "x_image_paths": [str(frame["image_path"]) for frame in frames],
             "x_scene_scale": torch.tensor(scene_scale, dtype=torch.float32),
         }
+        if self.include_4k:
+            result.update(
+                x_4k_ref_image=pyramid["4k"],
+                x_4k_image_intrinsic=_pixel_scale(image_intrinsics, 4),
+                x_4k_render_mask=F.interpolate(
+                    render_masks.float(), scale_factor=4, mode="nearest"
+                ).bool(),
+            )
         if multiview_feature is not None:
             result["x_multiview_feature"] = multiview_feature
         return result

@@ -63,6 +63,18 @@ python infer.py \
 
 `--pose-model` accepts `colmap`, `da3`, or `pi3x`. `--depth-model` accepts `unimatch`, `da3`, or `pi3x`. `--base` is optional and may be an absolute path or filename. Without it, the trajectory-middle view is selected from the estimated camera optical-axis yaw.
 
+To reconstruct at 2K only, use `configs/2k.json` with zero error-refinement iterations:
+
+```bash
+python infer.py \
+  --config configs/2k.json \
+  --input /path/to/images \
+  --output outputs/example_2k \
+  --iterations 0
+```
+
+This configuration ends at the 2K Gaussian head, loads only the 960P and 2K models, and saves images and videos at 1920×1024. Add `--input-mode posed` for a prepared scene. The 2K configuration currently supports `--iterations 0`.
+
 ### Inference arguments
 
 | Argument | Default | Meaning |

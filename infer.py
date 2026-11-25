@@ -68,11 +68,12 @@ def run(args, scene_path):
 
         poses = batch["x_c2w"][0].float()
         base = int(batch["x_ref_view_idx"].reshape(-1)[0])
-        intrinsic = batch["x_4k_image_intrinsic"][0, base]
-        height, width = batch["x_4k_ref_image"].shape[-2:]
+        resolution = engine.output_resolution
+        intrinsic = batch[f"x_{resolution}_image_intrinsic"][0, base]
+        height, width = batch[f"x_{resolution}_ref_image"].shape[-2:]
         for view, pose in enumerate(poses):
             image = engine._render_view(
-                pose, batch["x_4k_image_intrinsic"][0, view], height, width
+                pose, batch[f"x_{resolution}_image_intrinsic"][0, view], height, width
             ).image
             save_image(image, output / f"source_{view:02d}.png")
 

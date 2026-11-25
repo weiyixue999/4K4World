@@ -24,7 +24,7 @@ from .observations import (
 
 
 class ReconstructionPipeline:
-    """Frozen 960P → 2K → 4K → error refinement; no training lifecycle."""
+    """Frozen resolution lifting to 2K or 4K, with optional error refinement."""
 
     _CONTEXT_IMAGE_KEY = "x_4k_ref_image"
     _CONTEXT_INTRINSIC_KEY = "x_4k_image_intrinsic"
@@ -34,6 +34,7 @@ class ReconstructionPipeline:
         self,
         models,
         *,
+        output_resolution="4k",
         refinement_iterations=2,
         feature_view_chunk_size=1,
         use_confidence_weight=False,
@@ -41,6 +42,11 @@ class ReconstructionPipeline:
         **kwargs,
     ):
         self.refinement_iterations = max(0, int(refinement_iterations))
+        self.output_resolution = str(output_resolution).lower()
+        if self.output_resolution not in {"2k", "4k"}:
+            raise ValueError("output_resolution must be '2k' or '4k'")
+        if self.output_resolution == "2k" and self.refinement_iterations:
+            raise ValueError("The 2K pipeline currently requires --iterations 0")
         self.feature_view_chunk_size = max(1, int(feature_view_chunk_size))
         self.use_confidence_weight = bool(use_confidence_weight)
         self.network_a_min_opacity = float(network_a_min_opacity)
@@ -50,15 +56,16 @@ class ReconstructionPipeline:
         self.image_2k_backends = self._make_image_backends(
             local, context, factor=2, local_channels=64
         )
-        self.image_4k_backends = self._make_image_backends(
-            local, context, factor=4, local_channels=256
-        )
         self.image_2k_sampler = SourcePointFeatureSampler(
             local_backend=self.image_2k_backends[0], context_backend=self.image_2k_backends[1]
         )
-        self.image_4k_sampler = SourcePointFeatureSampler(
-            local_backend=self.image_4k_backends[0], context_backend=self.image_4k_backends[1]
-        )
+        if self.output_resolution == "4k":
+            self.image_4k_backends = self._make_image_backends(
+                local, context, factor=4, local_channels=256
+            )
+            self.image_4k_sampler = SourcePointFeatureSampler(
+                local_backend=self.image_4k_backends[0], context_backend=self.image_4k_backends[1]
+            )
 
     def _initialize_common(
         self,
@@ -190,7 +197,9 @@ class ReconstructionPipeline:
         )
         self.composer = FG_Composer(self.fg_model)
         self.camera_utils = CameraUtils(plane_w=None, plane_h=None, image_w=None, image_h=None)
-        if self.error_attribution_backend == "cuda":
+        if self.output_resolution == "2k":
+            self.error_attributer = None
+        elif self.error_attribution_backend == "cuda":
             self.error_attributer = CudaGaussianErrorAttributer(
                 self.models["cnn_feature"],
                 output_dtype="float16",
@@ -485,7 +494,7 @@ class ReconstructionPipeline:
         )
         return (local, context)
 
-    def _set_scene_spatial_size(self, low_images, image_2k, image_4k):
+    def _set_scene_spatial_size(self, low_images, image_2k, image_4k=None):
         self.image_h, self.image_w = map(int, low_images.shape[-2:])
         divisor = {"quarter": 4, "half": 2, "full": 1}[self.frustum_plane_resolution]
         self.plane_h = self.image_h // divisor
@@ -502,10 +511,10 @@ class ReconstructionPipeline:
                 image_h=self.image_h,
                 image_w=self.image_w,
             )
-        for backends, images in (
-            (self.image_2k_backends, image_2k),
-            (self.image_4k_backends, image_4k),
-        ):
+        levels = [(self.image_2k_backends, image_2k)]
+        if image_4k is not None:
+            levels.append((self.image_4k_backends, image_4k))
+        for backends, images in levels:
             height, width = map(int, images.shape[-2:])
             for backend in backends:
                 backend.sync_sizes(
@@ -523,10 +532,10 @@ class ReconstructionPipeline:
             raise RuntimeError("A retained voxel has no image observation")
         return voxels
 
-    def _forward_4k_gaussians(self, batch):
-        """冻结A/B两阶段，只为4K分支保留梯度。"""
+    def _forward_lifted_gaussians(self, batch):
+        """Lift the 960P features to the configured output resolution."""
         self._set_scene_spatial_size(
-            batch["x_ref_image"], batch["x_2k_ref_image"], batch["x_4k_ref_image"]
+            batch["x_ref_image"], batch["x_2k_ref_image"], batch.get("x_4k_ref_image")
         )
         plane_intrinsics = self._plane_intrinsics(
             batch["x_image_intrinsic"], batch["x_ref_view_idx"]
@@ -561,6 +570,13 @@ class ReconstructionPipeline:
             )
             features_b = self.models["image_2k_voxel_refiner"](features_a, features_2k)
             features_b = features_b.replace(features_b.feats.detach())
+        if self.output_resolution == "2k":
+            return SimpleNamespace(
+                raw=self.models["image_2k_gaussian_head"](features_b),
+                initialization=initialization,
+                plane_intrinsics=plane_intrinsics,
+                refinement_iterations=0,
+            )
         features_4k = self._aggregate_resolution_features(
             images=batch["x_4k_ref_image"],
             observations=observations,
@@ -596,7 +612,9 @@ class ReconstructionPipeline:
 
     def _forward_refinement_impl(self, batch):
         with torch.no_grad():
-            backbone = self._forward_4k_gaussians(batch)
+            backbone = self._forward_lifted_gaussians(batch)
+        if self.output_resolution == "2k":
+            return backbone
         if backbone.raw.feats.shape[1] != 59:
             raise RuntimeError("Transferred error attribution requires one Gaussian per voxel")
         current = backbone.feature_4k
