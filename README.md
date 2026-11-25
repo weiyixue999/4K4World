@@ -7,15 +7,15 @@
 - [ ] Add a dedicated CUDA implementation for the error-refinement attribution path.
 - [x] Release the inference code and model weights.
 
-4K4World reconstructs high-resolution, front-facing scenes. Five input views spanning approximately $-35^\circ$ to $+35^\circ$ match our training setting and suit 4K4World best.
+4K4World reconstructs high-resolution, front-facing scenes. Five input views whose camera optical-axis yaw spans approximately $-35^\circ$ to $+35^\circ$ relative to the central view match our training setting and suit 4K4World best.
 
 ## Capture guidance
 
-Capture **five images** to reconstruct a front-facing scene. The views are expected to span approximately `-35°` to `+35°`, keep the subject near the image center, and retain substantial overlap between adjacent views.
+Capture **five images** to reconstruct a front-facing scene. Their camera optical-axis yaw relative to the central base view is expected to span approximately `-35°` to `+35°`. Keep the subject near the image center and retain substantial overlap between adjacent views.
 
 ![Five-view capture guidance](support/assets/capture_guide.svg)
 
-The camera path may be an arc rather than a perfect circle. Avoid abrupt changes in zoom, distance, pitch, or exposure. The input order is not important: 4K4World estimates the camera geometry and selects the base view automatically.
+The camera path may follow a circular or elliptical arc, and the cameras only need to point approximately toward the same subject. The yaw labels refer to camera orientation, not the angular position of a camera on the trajectory. Avoid abrupt changes in zoom, distance, pitch, or exposure. The input order is not important: 4K4World estimates the camera geometry and selects the base view automatically.
 
 ## Environment and weights
 
