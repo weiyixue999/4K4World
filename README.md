@@ -92,7 +92,7 @@ python infer.py \
 8. **Optional error refinement.** When `--iterations` is greater than zero, rendered context errors are lifted back to sparse voxels and iteratively refine the Gaussian prediction.
 9. **Export.** The final scene is saved as Gaussian PLY, source-view renders, an interpolated-camera video, and a spiral video.
 
-Error attribution uses the bundled CUDA kernel by default. Its first refinement call in each scene is checked against the original PyTorch-autograd definition; a failed numerical check automatically retries the conservative CNN batching mode and, if necessary, falls back to the reference implementation for that scene. The selected backend and relative validation error are recorded in `inference.json`.
+Error attribution uses the bundled CUDA kernel with one context view per CNN batch. The original autograd backend remains available as a fallback if the CUDA extension fails. The selected backend is recorded in `inference.json`.
 
 ## Posed input
 

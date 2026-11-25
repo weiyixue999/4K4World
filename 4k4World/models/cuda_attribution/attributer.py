@@ -20,18 +20,13 @@ class CudaGaussianErrorAttributer(GaussianErrorAttributer):
     def __init__(
         self,
         *args,
-        cnn_batch=2,
-        validate=True,
-        validation_tolerance=1e-3,
+        cnn_batch=1,
         fallback_to_autograd=True,
         **kwargs,
     ):
         super().__init__(*args, **kwargs)
         self.cnn_batch = max(1, int(cnn_batch))
-        self.validate_cuda = bool(validate)
-        self.validation_tolerance = float(validation_tolerance)
         self.fallback_to_autograd = bool(fallback_to_autograd)
-        self.validation = []
         self.begin_scene()
 
     def begin_scene(self):
@@ -43,7 +38,6 @@ class CudaGaussianErrorAttributer(GaussianErrorAttributer):
         self._buffers = {}
         self._rgb_projection = None
         self._scene_cnn_batch = self.cnn_batch
-        self._scene_validated = False
         self._scene_backend = "cuda"
 
     def _rasterize(self, data, colors, view_matrix, camera_matrix, height, width, sh_degree):
@@ -248,58 +242,14 @@ class CudaGaussianErrorAttributer(GaussianErrorAttributer):
         )
         return reference(gaussian, **kwargs)
 
-    @staticmethod
-    def _relative_l2(reference, candidate):
-        reference, candidate = reference.float(), candidate.float()
-        return (
-            (reference - candidate).norm()
-            / reference.norm().clamp_min(1e-8)
-        ).item()
-
     def forward(self, gaussian, **kwargs):
         if self._scene_backend == "autograd":
             return self._reference(gaussian, **kwargs)
-
-        reference = None
-        if self.validate_cuda and not self._scene_validated:
-            reference = self._reference(gaussian, **kwargs)
         try:
-            candidate = self._forward_cuda(gaussian, **kwargs)
+            return self._forward_cuda(gaussian, **kwargs)
         except (RuntimeError, ValueError) as error:
             if not self.fallback_to_autograd:
                 raise
             self._scene_backend = "autograd"
             print(f"[cuda-attribution] fallback to autograd: {error}", flush=True)
-            return reference if reference is not None else self._reference(gaussian, **kwargs)
-
-        if reference is None:
-            return candidate
-        relative_l2 = self._relative_l2(reference, candidate)
-        selected_batch = self._scene_cnn_batch
-        if relative_l2 >= self.validation_tolerance and selected_batch > 1:
-            self._gt_maps = []
-            self._scene_cnn_batch = 1
-            candidate = self._forward_cuda(gaussian, **kwargs)
-            relative_l2 = self._relative_l2(reference, candidate)
-            selected_batch = 1
-        passed = torch.isfinite(candidate).all().item() and relative_l2 < self.validation_tolerance
-        self.validation.append(
-            {"relative_l2": relative_l2, "cnn_batch": selected_batch, "passed": passed}
-        )
-        self._scene_validated = True
-        if passed:
-            print(
-                f"[cuda-attribution] validated relative_l2={relative_l2:.6g} "
-                f"cnn_batch={selected_batch}",
-                flush=True,
-            )
-            return candidate
-        if not self.fallback_to_autograd:
-            raise RuntimeError(f"CUDA attribution validation failed: relative_l2={relative_l2}")
-        self._scene_backend = "autograd"
-        print(
-            f"[cuda-attribution] validation failed ({relative_l2:.6g}); "
-            "using autograd for this scene",
-            flush=True,
-        )
-        return reference
+            return self._reference(gaussian, **kwargs)

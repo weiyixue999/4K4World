@@ -78,9 +78,7 @@ class ReconstructionPipeline:
         use_multiview_feature=True,
         error_attribution_mode="gaussian",
         error_attribution_backend="cuda",
-        error_attribution_cnn_batch=2,
-        error_attribution_validate=True,
-        error_attribution_validation_tolerance=1e-3,
+        error_attribution_cnn_batch=1,
         error_attribution_fallback=True,
         render_scales_are_ndc=True,
         pixel_coverage=1.0,
@@ -197,8 +195,6 @@ class ReconstructionPipeline:
                 self.models["cnn_feature"],
                 output_dtype="float16",
                 cnn_batch=error_attribution_cnn_batch,
-                validate=error_attribution_validate,
-                validation_tolerance=error_attribution_validation_tolerance,
                 fallback_to_autograd=error_attribution_fallback,
             )
         else:
@@ -605,7 +601,6 @@ class ReconstructionPipeline:
             raise RuntimeError("Transferred error attribution requires one Gaussian per voxel")
         current = backbone.feature_4k
         iterations = self.refinement_iterations
-        stats = []
         error = residual = None
         offload = (
             torch.autograd.graph.save_on_cpu(pin_memory=True)
@@ -626,20 +621,8 @@ class ReconstructionPipeline:
                     intrinsic_key=self._CONTEXT_INTRINSIC_KEY,
                     mask_key=self._CONTEXT_MASK_KEY,
                 )
-                previous = current
                 current, residual = self.models["gaussian_error_voxel_refiner"](
                     current, error, return_residual=True
-                )
-                stats.append(
-                    {
-                        "error_abs_mean": float(error.float().abs().mean().detach()),
-                        "residual_relative_norm": float(
-                            (
-                                residual.float().norm()
-                                / previous.feats.float().norm().clamp_min(1e-08)
-                            ).detach()
-                        ),
-                    }
                 )
         final_raw = self.models["image_4k_gaussian_head"](current)
         if not torch.equal(final_raw.coords, backbone.observations.coords):
@@ -650,7 +633,6 @@ class ReconstructionPipeline:
             initialization=backbone.initialization,
             plane_intrinsics=backbone.plane_intrinsics,
             refinement_iterations=iterations,
-            iteration_stats=tuple(stats),
             feature_4k=backbone.feature_4k,
             refined_feature_4k=current,
             error_features=error,

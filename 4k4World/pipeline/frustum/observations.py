@@ -29,13 +29,8 @@ average 等聚合都在 pipeline 中显式执行。
 from contextlib import contextmanager
 from types import SimpleNamespace
 import torch
-import torch.distributed as dist
 import torch.nn.functional as F
 from ...representations.frustumgs.voxel_geometry import build_planes_depth, points_to_voxels
-
-
-def is_main_process():
-    return not dist.is_available() or not dist.is_initialized() or dist.get_rank() == 0
 
 
 def source_grid_from_depth_pixels(pixel_x, pixel_y, depth_h, depth_w):
@@ -626,17 +621,6 @@ class DepthPointVoxelFeatureSampler:
                         pipeline._cnn_feature_cache_misses += 1
                 else:
                     pipeline._cnn_feature_cache_hits += 1
-                if is_main_process() and start == 0:
-                    upsample_info = backend.upsample_info()
-                    feature_map_list = (
-                        list(feature_maps)
-                        if isinstance(feature_maps, (tuple, list))
-                        else [feature_maps]
-                    )
-                    print(
-                        f"[point-feature-map] rgb={tuple(images.shape[-2:])} feature={[tuple(value.shape[-2:]) for value in feature_map_list]} channels={[int(value.shape[1]) for value in feature_map_list]} upsample={upsample_info.upsample} target={upsample_info.target} mode={upsample_info.mode}",
-                        flush=True,
-                    )
                 feature_map_list = (
                     list(feature_maps)
                     if isinstance(feature_maps, (tuple, list))
@@ -732,11 +716,6 @@ class DepthPointVoxelFeatureSampler:
                 token_map_list = (
                     list(token_maps) if isinstance(token_maps, (tuple, list)) else [token_maps]
                 )
-                if is_main_process() and start == 0:
-                    print(
-                        f"[point-dino-map] rgb={tuple(images.shape[-2:])} feature={[tuple(value.shape[-2:]) for value in token_map_list]} channels={[int(value.shape[1]) for value in token_map_list]} upsample={backend.dino_upsample_to_plane}",
-                        flush=True,
-                    )
                 if dino_features is None:
                     dino_features = torch.empty(
                         (
