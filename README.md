@@ -99,7 +99,7 @@ Use posed mode when calibrated cameras are already available:
 ```bash
 python infer.py \
   --input-mode posed \
-  --input examples/posed_statue \
+  --input examples/posed_washington_statue \
   --output outputs/example
 ```
 
@@ -141,7 +141,7 @@ The manifest format is:
 
 Add one entry under `frames` for each of the five context images.
 
-The repository includes a complete statue example at `examples/posed_statue`. The base view is still selected from the median optical-axis yaw unless `--base` is supplied.
+The repository includes a complete DL3DV George Washington statue example at `examples/posed_washington_statue`. The base view is still selected from the median optical-axis yaw unless `--base` is supplied.
 
 To estimate cameras once and save the same posed format:
 

@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="960" height="420" viewBox="0 0 960 420">
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="520" viewBox="0 0 960 520">
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0" stop-color="#0b1020"/>
@@ -10,29 +10,29 @@
   </defs>
   <rect width="960" height="420" rx="24" fill="url(#bg)"/>
   <text x="480" y="42" fill="#dce5ff" font-family="sans-serif" font-size="22" text-anchor="middle">approximately 70° capture arc</text>
-  <circle cx="480" cy="112" r="54" fill="#273252" stroke="#8aa4ff" stroke-width="3"/>
-  <path d="M451 129 Q480 76 509 129 Z" fill="#8aa4ff" opacity=".8"/>
-  <text x="480" y="190" fill="#dce5ff" font-family="sans-serif" font-size="19" text-anchor="middle">subject</text>
-  <path d="M371 283 Q480 382 589 283" fill="none" stroke="#4d608f" stroke-width="3" stroke-dasharray="9 10"/>
+  <circle cx="480" cy="95" r="54" fill="#273252" stroke="#8aa4ff" stroke-width="3"/>
+  <path d="M451 112 Q480 59 509 112 Z" fill="#8aa4ff" opacity=".8"/>
+  <text x="480" y="175" fill="#dce5ff" font-family="sans-serif" font-size="19" text-anchor="middle">subject</text>
+  <path d="M291 365 Q480 490 669 365" fill="none" stroke="#4d608f" stroke-width="3" stroke-dasharray="9 10"/>
   <g fill="#dce5ff" stroke="#8aa4ff" stroke-width="3">
-    <g transform="translate(371 283) rotate(-35)"><rect x="-22" y="-14" width="44" height="28" rx="5"/><circle cx="0" cy="0" r="7" fill="#0b1020"/></g>
-    <g transform="translate(424 318) rotate(-18)"><rect x="-22" y="-14" width="44" height="28" rx="5"/><circle cx="0" cy="0" r="7" fill="#0b1020"/></g>
-    <g transform="translate(480 330)"><rect x="-22" y="-14" width="44" height="28" rx="5"/><circle cx="0" cy="0" r="7" fill="#0b1020"/></g>
-    <g transform="translate(536 318) rotate(18)"><rect x="-22" y="-14" width="44" height="28" rx="5"/><circle cx="0" cy="0" r="7" fill="#0b1020"/></g>
-    <g transform="translate(589 283) rotate(35)"><rect x="-22" y="-14" width="44" height="28" rx="5"/><circle cx="0" cy="0" r="7" fill="#0b1020"/></g>
+    <g transform="translate(291 365) rotate(-35)"><rect x="-22" y="-14" width="44" height="28" rx="5"/><circle cx="0" cy="0" r="7" fill="#0b1020"/></g>
+    <g transform="translate(381 410) rotate(-18)"><rect x="-22" y="-14" width="44" height="28" rx="5"/><circle cx="0" cy="0" r="7" fill="#0b1020"/></g>
+    <g transform="translate(480 425)"><rect x="-22" y="-14" width="44" height="28" rx="5"/><circle cx="0" cy="0" r="7" fill="#0b1020"/></g>
+    <g transform="translate(579 410) rotate(18)"><rect x="-22" y="-14" width="44" height="28" rx="5"/><circle cx="0" cy="0" r="7" fill="#0b1020"/></g>
+    <g transform="translate(669 365) rotate(35)"><rect x="-22" y="-14" width="44" height="28" rx="5"/><circle cx="0" cy="0" r="7" fill="#0b1020"/></g>
   </g>
   <g stroke="#8aa4ff" stroke-width="2" marker-end="url(#arrow)" opacity=".8">
-    <path d="M378 267 L452 154"/>
-    <path d="M429 301 L463 164"/>
-    <path d="M480 311 L480 170"/>
-    <path d="M531 301 L497 164"/>
-    <path d="M582 267 L508 154"/>
+    <path d="M301 350 L447 130"/>
+    <path d="M386 395 L463 140"/>
+    <path d="M480 408 L480 150"/>
+    <path d="M574 395 L497 140"/>
+    <path d="M659 350 L513 130"/>
   </g>
   <g fill="#aebfff" font-family="sans-serif" font-size="17" text-anchor="middle">
-    <text x="348" y="337">−35°</text>
-    <text x="414" y="378">−17.5°</text>
-    <text x="480" y="395">0° / base</text>
-    <text x="546" y="378">+17.5°</text>
-    <text x="612" y="337">+35°</text>
+    <text x="264" y="421">−35°</text>
+    <text x="368" y="466">−17.5°</text>
+    <text x="480" y="493">0° / base</text>
+    <text x="592" y="466">+17.5°</text>
+    <text x="696" y="421">+35°</text>
   </g>
 </svg>
