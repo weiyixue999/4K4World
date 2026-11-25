@@ -7,10 +7,12 @@ import argparse
 import importlib
 import json
 from pathlib import Path
+import shutil
 import sys
 
 
 REQUIRED_IMPORTS = (
+    "ninja",
     "pycolmap",
     "torch",
     "torchvision",
@@ -47,6 +49,9 @@ def main() -> None:
         except Exception as exc:  # report every missing dependency in one pass
             failures.append(f"import {name}: {exc!r}")
 
+    if shutil.which("ninja") is None:
+        failures.append("ninja executable is not available on PATH")
+
     import torch
 
     if not torch.cuda.is_available():
@@ -60,6 +65,10 @@ def main() -> None:
                 failures.append("CUDA fp16 matmul produced non-finite output")
         except Exception as exc:
             failures.append(f"CUDA fp16 smoke test: {exc!r}")
+        try:
+            importlib.import_module("4k4World.models.cuda_attribution.kernel").extension()
+        except Exception as exc:
+            failures.append(f"CUDA attribution extension build: {exc!r}")
 
     required_files = (
         root / "third_party/weights/unimatch/unimatch-dl3dv-512x960-view8.pth",

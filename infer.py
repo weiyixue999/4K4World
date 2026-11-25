@@ -110,6 +110,14 @@ def run(args, scene_path):
             "depth_model": args.depth_model,
             "seconds": time.perf_counter() - start,
         }
+        attributer = engine.error_attributer
+        if prediction.refinement_iterations and hasattr(attributer, "last_scene_backend"):
+            row["error_attribution_backend"] = attributer.last_scene_backend
+            row["error_attribution_cnn_batch"] = attributer.last_scene_cnn_batch
+            if attributer.validation:
+                row["error_attribution_relative_l2"] = attributer.validation[-1][
+                    "relative_l2"
+                ]
         records.append(row)
         print(json.dumps(row), flush=True)
         del prediction, batch

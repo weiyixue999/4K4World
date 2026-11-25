@@ -20,6 +20,7 @@ validation/
 *.log
 .DS_Store
 *.zip
+*.tar.gz
 .env
 .env.*
 token.txt

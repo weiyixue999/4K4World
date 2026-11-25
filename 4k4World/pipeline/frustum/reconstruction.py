@@ -7,6 +7,7 @@ from ...models.gaussian_error_attributer import (
     GaussianErrorAttributer,
     GaussianErrorAttributer_bypixel2voxel,
 )
+from ...models.cuda_attribution import CudaGaussianErrorAttributer
 from ...models.multiviewfusion import scatter_mean_by_owner
 from ...modules import sparse as sp
 from ...representations.frustumgs import FGModel, FG_Composer
@@ -76,6 +77,11 @@ class ReconstructionPipeline:
         point_conf_threshold=0.0,
         use_multiview_feature=True,
         error_attribution_mode="gaussian",
+        error_attribution_backend="cuda",
+        error_attribution_cnn_batch=2,
+        error_attribution_validate=True,
+        error_attribution_validation_tolerance=1e-3,
+        error_attribution_fallback=True,
         render_scales_are_ndc=True,
         pixel_coverage=1.0,
         axial_scale_ratio=1.0,
@@ -105,6 +111,7 @@ class ReconstructionPipeline:
         self.point_conf_threshold = float(point_conf_threshold)
         self.use_multiview_feature = bool(use_multiview_feature)
         self.error_attribution_mode = str(error_attribution_mode).lower()
+        self.error_attribution_backend = str(error_attribution_backend).lower()
         attributer_types = {
             "gaussian": GaussianErrorAttributer,
             "pixel2voxel": GaussianErrorAttributer_bypixel2voxel,
@@ -113,6 +120,10 @@ class ReconstructionPipeline:
             raise ValueError(
                 f"error_attribution_mode must be 'gaussian' or 'pixel2voxel', got {error_attribution_mode!r}"
             )
+        if self.error_attribution_backend not in {"autograd", "cuda"}:
+            raise ValueError("error_attribution_backend must be 'autograd' or 'cuda'")
+        if self.error_attribution_backend == "cuda" and self.error_attribution_mode != "gaussian":
+            raise ValueError("CUDA attribution supports error_attribution_mode='gaussian' only")
         self.render_scales_are_ndc = bool(render_scales_are_ndc)
         self.plane_h = self.plane_w = None
         self.image_h = self.image_w = None
@@ -181,9 +192,19 @@ class ReconstructionPipeline:
         )
         self.composer = FG_Composer(self.fg_model)
         self.camera_utils = CameraUtils(plane_w=None, plane_h=None, image_w=None, image_h=None)
-        self.error_attributer = attributer_types[self.error_attribution_mode](
-            self.models["cnn_feature"], output_dtype="float16"
-        )
+        if self.error_attribution_backend == "cuda":
+            self.error_attributer = CudaGaussianErrorAttributer(
+                self.models["cnn_feature"],
+                output_dtype="float16",
+                cnn_batch=error_attribution_cnn_batch,
+                validate=error_attribution_validate,
+                validation_tolerance=error_attribution_validation_tolerance,
+                fallback_to_autograd=error_attribution_fallback,
+            )
+        else:
+            self.error_attributer = attributer_types[self.error_attribution_mode](
+                self.models["cnn_feature"], output_dtype="float16"
+            )
 
     @staticmethod
     def _module(model):
@@ -568,6 +589,16 @@ class ReconstructionPipeline:
         )
 
     def _forward_refinement(self, batch):
+        begin_scene = getattr(self.error_attributer, "begin_scene", None)
+        if begin_scene is not None:
+            begin_scene()
+        try:
+            return self._forward_refinement_impl(batch)
+        finally:
+            if begin_scene is not None:
+                begin_scene()
+
+    def _forward_refinement_impl(self, batch):
         with torch.no_grad():
             backbone = self._forward_4k_gaussians(batch)
         if backbone.raw.feats.shape[1] != 59:

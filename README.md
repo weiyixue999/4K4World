@@ -4,7 +4,7 @@
 
 - [ ] Support substantially wider fields of view, e.g., up to 180°.
 - [ ] Release the staged training code and reproducible training configurations.
-- [ ] Add a dedicated CUDA implementation for the error-refinement attribution path.
+- [x] Add a dedicated CUDA implementation for the error-refinement attribution path.
 - [x] Release the inference code and model weights.
 
 4K4World reconstructs high-resolution, front-facing scenes. Five input views whose camera optical-axis yaw spans approximately $-35^\circ$ to $+35^\circ$ relative to the central view match our training setting and suit 4K4World best.
@@ -91,6 +91,8 @@ python infer.py \
 7. **Resolution lifting.** Context features sampled from the 2K and 4K images refine the sparse voxel features and Gaussian parameters.
 8. **Optional error refinement.** When `--iterations` is greater than zero, rendered context errors are lifted back to sparse voxels and iteratively refine the Gaussian prediction.
 9. **Export.** The final scene is saved as Gaussian PLY, source-view renders, an interpolated-camera video, and a spiral video.
+
+Error attribution uses the bundled CUDA kernel by default. Its first refinement call in each scene is checked against the original PyTorch-autograd definition; a failed numerical check automatically retries the conservative CNN batching mode and, if necessary, falls back to the reference implementation for that scene. The selected backend and relative validation error are recorded in `inference.json`.
 
 ## Posed input
 
