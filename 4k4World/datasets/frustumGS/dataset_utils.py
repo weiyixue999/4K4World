@@ -15,7 +15,7 @@ import torch.nn.functional as F
 from PIL import Image
 
 
-def normalize_spherical_pose_scale(frames, target_radius=4.5):
+def normalize_spherical_pose_scale(frames, target_radius=1.0):
     """Fit the context optical-axis intersection and scale its mean orbit radius."""
     centers = np.stack([frame["c2w"][:3, 3] for frame in frames]).astype(np.float64)
     directions = np.stack([frame["c2w"][:3, 2] for frame in frames]).astype(np.float64)

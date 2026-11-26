@@ -62,15 +62,16 @@ class ImageModesTest(unittest.TestCase):
                     dataset = Dataset(image_mode="crop", include_4k=include_4k)
                     frame = dict(image_4k_path=path, normalized_intrinsic=np.array([1., 1., .5, .5], np.float32))
                     low, _, medium, _, high, _ = dataset._load_image_pyramid(frame, dataset._image_geometry(path))
-                    expected_low = np.asarray(cropped.resize((960, 512), Image.Resampling.LANCZOS), dtype=np.float32) / 255
-                    expected_medium = np.asarray(cropped.resize((1920, 1024), Image.Resampling.LANCZOS))
+                    highest = cropped.resize((3840, 2048) if include_4k else (1920, 1024), Image.Resampling.LANCZOS)
+                    expected_low = np.asarray(highest.resize((960, 512), Image.Resampling.LANCZOS), dtype=np.float32) / 255
+                    expected_medium = np.asarray(highest.resize((1920, 1024), Image.Resampling.LANCZOS))
                     np.testing.assert_array_equal(low.permute(1, 2, 0).numpy(), expected_low)
                     np.testing.assert_array_equal(medium.permute(1, 2, 0).numpy(), expected_medium)
                     if include_4k:
                         expected_high = np.asarray(cropped.resize((3840, 2048), Image.Resampling.LANCZOS))
                         np.testing.assert_array_equal(high.permute(1, 2, 0).numpy(), expected_high)
 
-    def test_orbit_scale_defaults_to_4p5(self):
+    def test_orbit_scale_defaults_to_one(self):
         normalize = importlib.import_module('4k4World.datasets.frustumGS.dataset_utils').normalize_spherical_pose_scale
         frames = []
         for angle in np.radians([-30., -15., 0., 15., 30.]):
@@ -84,9 +85,9 @@ class ImageModesTest(unittest.TestCase):
             frames.append(dict(c2w=pose, normalized_intrinsic=np.array([1., 1., .5, .5])))
         rotations = [f['c2w'][:3, :3].copy() for f in frames]
         scale = normalize(frames)
-        self.assertAlmostEqual(scale, 4.5 / 28, places=7)
+        self.assertAlmostEqual(scale, 1.0 / 28, places=7)
         for frame, rotation in zip(frames, rotations):
-            self.assertAlmostEqual(float(np.linalg.norm(frame['c2w'][:3, 3])), 4.5, places=5)
+            self.assertAlmostEqual(float(np.linalg.norm(frame['c2w'][:3, 3])), 1.0, places=5)
             np.testing.assert_array_equal(frame['c2w'][:3, :3], rotation)
             np.testing.assert_array_equal(frame['normalized_intrinsic'], [1., 1., .5, .5])
 
