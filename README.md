@@ -35,10 +35,10 @@ python support/environment/verify_4k_environment.py
 
 Alternatively, reproduce the environment from `support/environment/environment-4k.yml` and `support/environment/requirements-4k.txt`.
 
-Download the released **4K4World model weights** from [Hugging Face](https://huggingface.co/WEIYIXUE/GEN3D). Run this command from the repository root; no Hugging Face login is required:
+Download the released **4K4World model weights** from [Hugging Face](https://huggingface.co/WEIYIXUE/4K4World). Run this command from the repository root; no Hugging Face login is required:
 
 ```bash
-hf download WEIYIXUE/GEN3D \
+hf download WEIYIXUE/4K4World \
   --include "weights/gen3d/*" "checkpoint_manifest.json" \
   --local-dir .
 ```

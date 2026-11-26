@@ -14,7 +14,7 @@ Inference code, installation instructions, and examples: [4K4World](https://gith
 Run from the inference repository root:
 
 ```bash
-hf download WEIYIXUE/GEN3D \
+hf download WEIYIXUE/4K4World \
   --include "weights/gen3d/*" "checkpoint_manifest.json" \
   --local-dir .
 ```
