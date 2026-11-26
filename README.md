@@ -239,6 +239,8 @@ These are native 4K images, not upsampled 2K images. The base view is selected f
 
 An additional posed example, `examples/posed_horns`, contains five original **4032×3024** LLFF Horns photographs and their camera parameters. The default `crop` mode center-crops these 4:3 inputs to the reconstruction aspect ratio.
 
+`examples/posed_garden_base87` contains five original **5187×3361** Mip-NeRF 360 Garden photographs and their provided camera parameters (benchmark base frame 87, `DSC08043.JPG`).
+
 ```bash
 # Provided cameras
 python infer.py --input-mode posed --input examples/posed_washington_statue --output outputs/posed_example
@@ -248,6 +250,9 @@ python infer.py --input examples/unposed_washington_statue --output outputs/unpo
 
 # LLFF Horns with provided cameras
 python infer.py --input-mode posed --input examples/posed_horns --output outputs/horns_example
+
+# Garden with provided cameras
+python infer.py --input-mode posed --input examples/posed_garden_base87 --output outputs/garden_example
 ```
 
 To estimate cameras once and save the same posed format:
