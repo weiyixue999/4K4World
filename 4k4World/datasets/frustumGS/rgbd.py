@@ -60,7 +60,7 @@ class FrustumDepth2Voxel4KDatasetBasic:
         center_crop_size=(512, 960),
         image_mode="crop",
         depth_long_side=960,
-        pose_orbit_radius=1.0,
+        pose_orbit_radius=4.5,
         scene_scale_ratio=10.0,
         dataset_preprocess_args=None,
         unimatch_depth_args=None,
@@ -173,10 +173,11 @@ class FrustumDepth2Voxel4KDatasetBasic:
                 normalized = _crop_intrinsic(
                     normalized, source_h, source_w, raw_h, raw_w, top, left
                 )
-            # Match the research pyramid: native crop -> highest level -> lower levels.
-            image = image.resize(
-                (factor * crop_w, factor * crop_h), Image.Resampling.LANCZOS
-            )
+            if self.image_mode == "resize":
+                image = image.resize(
+                    (factor * crop_w, factor * crop_h), Image.Resampling.LANCZOS
+                )
+            # Crop levels each use the same native crop, avoiding repeated interpolation.
             image_4k = np.array(
                 image.resize((4 * crop_w, 4 * crop_h), Image.Resampling.LANCZOS),
                 dtype=np.uint8, copy=True,
@@ -314,14 +315,14 @@ class FrustumDepth2Voxel4KDatasetBasic:
         del unused
         frames = prepared_selection["context_frames"]
         base_index = int(prepared_selection["context_base_idx"])
-        pose_scale = (
-            normalize_spherical_pose_scale(frames, self.pose_orbit_radius)
-            if self.pose_orbit_radius is not None else 1.0
-        )
         base_w2c = np.linalg.inv(frames[base_index]["c2w"]).astype(np.float32)
         for frame in frames:
             frame["c2w"] = (base_w2c @ frame["c2w"]).astype(np.float32)
         frames[base_index]["c2w"] = np.eye(4, dtype=np.float32)
+        pose_scale = (
+            normalize_spherical_pose_scale(frames, self.pose_orbit_radius)
+            if self.pose_orbit_radius is not None else 1.0
+        )
 
         pyramid, (native, native_k, valid_canvas, theta) = self._load_images(frames, base_index)
         start = time.perf_counter()

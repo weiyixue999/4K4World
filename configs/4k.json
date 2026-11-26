@@ -242,7 +242,7 @@
     "args": {
       "max_image_side": 960,
       "depth_long_side": 960,
-      "pose_orbit_radius": 1.0,
+      "pose_orbit_radius": 4.5,
       "image_2k_max_side": 1920,
       "plane_downsample": 1,
       "center_crop_size": [

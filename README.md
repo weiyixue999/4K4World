@@ -79,7 +79,7 @@ python infer.py \
 
 `--pose-model` accepts `colmap`, `da3`, or `pi3x`. By default, COLMAP is tried first; if it fails or cannot register every input image, DA3 estimates cameras for all images instead. The actual estimator is recorded in `scene.json` and `inference.json`. Explicitly selecting DA3 or PI3X uses that estimator directly. `--depth-model` accepts `unimatch`, `da3`, or `pi3x`. `--base` is optional and may be an absolute path or filename. Without it, the trajectory-middle view is selected from the estimated camera optical-axis yaw.
 
-For both posed and unposed inputs, camera translations are normalized before depth inference to a mean orbit radius of **1**, estimated from the context cameras' optical axes. Intrinsics and rotations are unchanged, and input files are never modified. The applied translation multiplier is recorded in `inference.json`. Set `dataset.args.pose_orbit_radius` to `null` in the configuration to retain the original pose scale. Degenerate camera rigs without a well-constrained orbit center retain their original scale.
+For both posed and unposed inputs, camera translations are normalized before depth inference to a mean orbit radius of **4.5**, estimated from the context cameras' optical axes. Intrinsics and rotations are unchanged, and input files are never modified. The applied translation multiplier is recorded in `inference.json`. Set `dataset.args.pose_orbit_radius` to `null` in the configuration to retain the original pose scale. Degenerate camera rigs without a well-constrained orbit center retain their original scale.
 
 <!--
 ### Image modes
@@ -93,8 +93,8 @@ image sizes differ. Arbitrary image sizes do not guarantee successful pose estim
 substantial overlap, a static scene, and consistent captures are still required.
 
 **Depth preprocessing follows the selected image mode.** In `crop` mode, the
-original center-cropped image is resized to 3840×2048, then downsampled to
-1920×1024 and 960×512 (the 2K configuration starts at 1920×1024). The
+original center-cropped image is resized independently to 960×512, 1920×1024,
+and 3840×2048, with only one resize per level. The
 center-cropped 960×512 reconstruction RGB and its corresponding intrinsics are
 passed directly to the depth model. Depth, confidence, and UniMatch multiview
 features are already aligned with reconstruction and are not warped afterward.
