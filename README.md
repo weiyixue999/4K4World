@@ -67,6 +67,7 @@ python infer.py \
 
 `--pose-model` accepts `colmap`, `da3`, or `pi3x`. `--depth-model` accepts `unimatch`, `da3`, or `pi3x`. `--base` is optional and may be an absolute path or filename. Without it, the trajectory-middle view is selected from the estimated camera optical-axis yaw.
 
+<!--
 ### Image modes
 
 Both modes work with posed and unposed input. Camera estimation uses the original,
@@ -109,6 +110,8 @@ python infer.py \
   --image-mode resize
 ```
 
+-->
+
 To reconstruct at 2K only, use `configs/2k.json` with zero error-refinement iterations:
 
 ```bash
@@ -139,6 +142,7 @@ This configuration ends at the 2K Gaussian head, loads only the 960P and 2K mode
 | `--threads` | `4` | CPU threads used by image processing and COLMAP |
 | `--skip-video` | off | Save PLY and source renders without generating videos |
 
+<!--
 ## Inference pipeline
 
 1. **Camera estimation.** Raw images are EXIF-oriented once. COLMAP, DA3, or PI3X estimates intrinsics and camera-to-world poses. A prepared `scene.json` skips this step.
@@ -152,6 +156,8 @@ This configuration ends at the 2K Gaussian head, loads only the 960P and 2K mode
 9. **Export.** The final scene is saved as Gaussian PLY, source-view renders, an interpolated-camera video, and a spiral video.
 
 Error attribution uses the bundled CUDA kernel with one context view per CNN batch. The original autograd backend remains available as a fallback if the CUDA extension fails. The selected backend is recorded in `inference.json`.
+
+-->
 
 ## Posed input
 
