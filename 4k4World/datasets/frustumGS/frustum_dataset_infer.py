@@ -17,6 +17,7 @@ class InferenceRecord:
     frames: tuple[dict, ...]
     base_index: int
     context_yaw_degrees: tuple[float, ...]
+    pose_estimator: str = "provided"
 
 
 def _manifest_paths(path):
@@ -104,6 +105,7 @@ def _load_record(manifest_path, requested_base=None):
         frames=tuple(frames),
         base_index=base_index,
         context_yaw_degrees=_relative_yaws(c2w, base_index),
+        pose_estimator=manifest.get("pose_estimator", "provided"),
     )
 
 

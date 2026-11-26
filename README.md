@@ -77,7 +77,7 @@ python infer.py \
   --base /path/to/five_images/center.jpg
 ```
 
-`--pose-model` accepts `colmap`, `da3`, or `pi3x`. `--depth-model` accepts `unimatch`, `da3`, or `pi3x`. `--base` is optional and may be an absolute path or filename. Without it, the trajectory-middle view is selected from the estimated camera optical-axis yaw.
+`--pose-model` accepts `colmap`, `da3`, or `pi3x`. By default, COLMAP is tried first; if it fails or cannot register every input image, DA3 estimates cameras for all images instead. The actual estimator is recorded in `scene.json` and `inference.json`. Explicitly selecting DA3 or PI3X uses that estimator directly. `--depth-model` accepts `unimatch`, `da3`, or `pi3x`. `--base` is optional and may be an absolute path or filename. Without it, the trajectory-middle view is selected from the estimated camera optical-axis yaw.
 
 For both posed and unposed inputs, camera translations are normalized before depth inference to a mean orbit radius of **4.5**, estimated from the context cameras' optical axes. Intrinsics and rotations are unchanged, and input files are never modified. The applied translation multiplier is recorded in `inference.json`. Set `dataset.args.pose_orbit_radius` to `null` in the configuration to retain the original pose scale. Degenerate camera rigs without a well-constrained orbit center retain their original scale.
 
@@ -155,7 +155,7 @@ This configuration ends at the 2K Gaussian head, loads only the 960P and 2K mode
 | `--config` | `configs/4k.json` | Model, checkpoint and frustum configuration |
 | `--input-mode` | `unposed` | `unposed` estimates cameras from images; `posed` reads `scene.json` |
 | `--image-mode` | `crop` | `crop`: centered 1.875:1 crop; `resize`: stretch for reconstruction and render at the original aspect ratio |
-| `--pose-model` | `colmap` | Camera estimator for raw images: `colmap`, `da3`, or `pi3x` |
+| `--pose-model` | `colmap` | Camera estimator: COLMAP with automatic DA3 fallback, or directly `da3` / `pi3x` |
 | `--depth-model` | `unimatch` | Online depth model: `unimatch`, `da3`, or `pi3x` |
 | `--iterations` | `0` | Error-refinement iterations; valid values are `0`, `1`, `2`, and `3` |
 | `--base` | automatic | Base-image path or filename; otherwise select the median-yaw camera |
@@ -265,7 +265,7 @@ python preprocess.py \
 |---|---:|---|
 | `--images` | required | Raw image directory |
 | `--output` | required | New prepared-scene directory |
-| `--pose-model` | `colmap` | Camera estimator: `colmap`, `da3`, or `pi3x` |
+| `--pose-model` | `colmap` | Camera estimator: COLMAP with automatic DA3 fallback, or directly `da3` / `pi3x` |
 | `--device` | `cuda` | Device used by neural camera estimators |
 | `--threads` | `4` | CPU threads used by preprocessing and COLMAP |
 | `--work-dir` | temporary | Optional empty directory in which to retain camera-estimation intermediates |

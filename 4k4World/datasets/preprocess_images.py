@@ -49,14 +49,25 @@ def _prepare(images, output, method, device, threads, work_dir):
             ImageOps.exif_transpose(image).convert("RGB").save(target)
         normalized.append(target)
 
-    cameras = ESTIMATORS[method](normalized, work_dir, device=device, threads=threads)
     count = len(images)
-    if cameras.intrinsics.shape != (count, 3, 3) or cameras.c2w.shape != (count, 4, 4):
-        raise ValueError("Camera estimator returned an invalid shape")
-    if not np.isfinite(cameras.intrinsics).all() or not np.isfinite(cameras.c2w).all():
-        raise ValueError("Camera estimator returned non-finite values")
-    if np.any(cameras.intrinsics[:, (0, 1), (0, 1)] <= 0):
-        raise ValueError("Estimated focal lengths must be positive")
+    methods = ("colmap", "da3") if method == "colmap" else (method,)
+    for estimator in methods:
+        try:
+            cameras = ESTIMATORS[estimator](normalized, work_dir, device=device, threads=threads)
+            if (len(cameras.images) != count or cameras.intrinsics.shape != (count, 3, 3)
+                    or cameras.c2w.shape != (count, 4, 4)):
+                raise ValueError("Camera estimator did not return every input view")
+            if not np.isfinite(cameras.intrinsics).all() or not np.isfinite(cameras.c2w).all():
+                raise ValueError("Camera estimator returned non-finite values")
+            if np.any(cameras.intrinsics[:, (0, 1), (0, 1)] <= 0):
+                raise ValueError("Estimated focal lengths must be positive")
+        except Exception as error:
+            if estimator != "colmap":
+                raise
+            print(f"[pose] COLMAP failed: {error}; retrying all {count} views with DA3", flush=True)
+        else:
+            method = estimator
+            break
 
     context = output / "context"
     context.mkdir(parents=True)

@@ -126,7 +126,7 @@ def run(args, scene_path):
             "voxels": len(prediction.raw.feats),
             "iterations": prediction.refinement_iterations,
             "image_hw": [height, width],
-            "pose_model": args.pose_model if args.input_mode == "unposed" else "provided",
+            "pose_model": record.pose_estimator,
             "depth_model": args.depth_model,
             "image_mode": args.image_mode,
             "pose_translation_scale": float(batch["x_pose_scale"].reshape(-1)[0]),
