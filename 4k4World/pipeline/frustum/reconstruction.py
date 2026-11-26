@@ -1,6 +1,7 @@
 from __future__ import annotations
 from contextlib import nullcontext
 from types import SimpleNamespace
+import time
 import torch
 from gsplat import rasterization as gsplat_rasterization
 from ...models.gaussian_error_attributer import (
@@ -611,14 +612,28 @@ class ReconstructionPipeline:
                 begin_scene()
 
     def _forward_refinement_impl(self, batch):
+        start = time.perf_counter()
+        print(f"[3/4] Feed-forward GS: start (960P -> {self.output_resolution.upper()})", flush=True)
         with torch.no_grad():
             backbone = self._forward_lifted_gaussians(batch)
+        if backbone.raw.feats.is_cuda:
+            torch.cuda.synchronize(backbone.raw.feats.device)
+        print(
+            f"[3/4] Feed-forward GS: done ({backbone.raw.feats.shape[0]} voxels, "
+            f"{time.perf_counter() - start:.2f}s)", flush=True,
+        )
         if self.output_resolution == "2k":
+            print("[4/4] Refine: skipped (2K output)", flush=True)
             return backbone
         if backbone.raw.feats.shape[1] != 59:
             raise RuntimeError("Transferred error attribution requires one Gaussian per voxel")
         current = backbone.feature_4k
         iterations = self.refinement_iterations
+        start = time.perf_counter()
+        print(
+            f"[4/4] Refine: start ({iterations} iterations)" if iterations
+            else "[4/4] Refine: skipped (iter=0)", flush=True,
+        )
         error = residual = None
         offload = (
             torch.autograd.graph.save_on_cpu(pin_memory=True)
@@ -626,7 +641,8 @@ class ReconstructionPipeline:
             else nullcontext()
         )
         with offload:
-            for _ in range(iterations):
+            for iteration in range(iterations):
+                print(f"[4/4] Refine: iteration {iteration + 1}/{iterations}", flush=True)
                 with torch.no_grad():
                     raw = self.models["image_4k_gaussian_head"](current)
                 error = self._attribute_context_error(
@@ -645,6 +661,10 @@ class ReconstructionPipeline:
         final_raw = self.models["image_4k_gaussian_head"](current)
         if not torch.equal(final_raw.coords, backbone.observations.coords):
             raise RuntimeError("4K error refinement changed sparse row alignment")
+        if iterations:
+            if final_raw.feats.is_cuda:
+                torch.cuda.synchronize(final_raw.feats.device)
+            print(f"[4/4] Refine: done ({time.perf_counter() - start:.2f}s)", flush=True)
         return SimpleNamespace(
             raw=final_raw,
             parent_raw=backbone.raw,

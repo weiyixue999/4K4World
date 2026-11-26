@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 import shutil
 import tempfile
+import time
 
 import numpy as np
 from PIL import Image, ImageOps
@@ -50,6 +51,8 @@ def _prepare(images, output, method, device, threads, work_dir):
         normalized.append(target)
 
     count = len(images)
+    start = time.perf_counter()
+    print(f"[1/4] Pose estimation: start ({method}, {count} images)", flush=True)
     methods = ("colmap", "da3") if method == "colmap" else (method,)
     for estimator in methods:
         try:
@@ -68,6 +71,7 @@ def _prepare(images, output, method, device, threads, work_dir):
         else:
             method = estimator
             break
+    print(f"[1/4] Pose estimation: done ({method}, {time.perf_counter() - start:.2f}s)", flush=True)
 
     context = output / "context"
     context.mkdir(parents=True)

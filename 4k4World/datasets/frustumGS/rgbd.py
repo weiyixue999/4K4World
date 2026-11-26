@@ -6,6 +6,7 @@ from concurrent.futures import ThreadPoolExecutor
 from contextlib import nullcontext
 import importlib
 import math
+import time
 
 import numpy as np
 from PIL import Image
@@ -324,9 +325,16 @@ class FrustumDepth2Voxel4KDatasetBasic:
         )
 
         pyramid, (native, native_k, valid_canvas, theta) = self._load_images(frames, base_index)
+        start = time.perf_counter()
+        print(
+            f"[2/4] Depth estimation: start ({self.depth_source}, "
+            f"{len(frames)} views, {native.shape[-1]}x{native.shape[-2]})",
+            flush=True,
+        )
         depths, confidence, multiview_feature, depth_pose_scale = self._estimate_depth(
             native, native_k, frames, base_index
         )
+        print(f"[2/4] Depth estimation: done ({time.perf_counter() - start:.2f}s)", flush=True)
         low_images, image_intrinsics = pyramid["low"], pyramid["low_k"]
         if self.image_mode == "resize":
             depths, confidence, multiview_feature = self._warp_depth(

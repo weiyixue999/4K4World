@@ -77,11 +77,15 @@ def run(args, scene_path):
     records = []
     for index, record in enumerate(dataset.records):
         start = time.perf_counter()
+        print(f"[scene] {record.scene_id}", flush=True)
+        if args.input_mode == "posed":
+            print(f"[1/4] Pose estimation: skipped (provided poses, {record.pose_estimator})", flush=True)
         batch = recursive_to_device(dataset.collate_fn([dataset[index]]), "cuda")
         prediction = reconstruct(engine, batch)
         output = args.output / record.scene_id
         output.mkdir(exist_ok=True)
         engine.fg_model.save_ply(str(output / "gaussians.ply"))
+        print(f"[output] Rendering source images{' and videos' if not args.skip_video else ''}: {output}", flush=True)
 
         poses = batch["x_c2w"][0].float()
         base = int(batch["x_ref_view_idx"].reshape(-1)[0])
