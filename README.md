@@ -90,7 +90,12 @@ COLMAP shares one camera for equal-sized inputs and estimates separate cameras w
 image sizes differ. Arbitrary image sizes do not guarantee successful pose estimation:
 substantial overlap, a static scene, and consistent captures are still required.
 
-**Depth is estimated before crop or stretch.** Original RGB images are scaled without
+**Depth preprocessing follows the selected image mode.** In `crop` mode, the
+center-cropped 960×512 reconstruction RGB and its corresponding intrinsics are
+passed directly to the depth model. Depth, confidence, and UniMatch multiview
+features are already aligned with reconstruction and are not warped afterward.
+
+In `resize` mode, depth is estimated before stretching. Original RGB images are scaled without
 changing their aspect ratio and letterboxed onto a common depth canvas. The canvas
 follows the base image's aspect ratio, uses a nominal longest side of 960, and rounds
 its dimensions up to multiples of 32. Intrinsics include the padding offset. UniMatch,
@@ -100,7 +105,8 @@ mapped to the reconstruction crop/resize, using the same per-view image transfor
 Padding and invalid depth are excluded, and depth values are never multiplied by an
 image resize factor. A common scene-scale normalization is applied later to both
 points and camera translations. `depth_long_side` in the dataset configuration can
-adjust the depth canvas resolution.
+adjust the depth canvas resolution in `resize` mode; it does not change the
+960×512 depth input used by `crop` mode.
 
 - `--image-mode crop` (default): center-crop to 1.875:1 and resize to 3840×2048.
   Rendering uses this cropped camera and the same landscape output size.
@@ -159,8 +165,8 @@ This configuration ends at the 2K Gaussian head, loads only the 960P and 2K mode
 
 1. **Camera estimation.** Raw images are EXIF-oriented once. COLMAP, DA3, or PI3X estimates intrinsics and camera-to-world poses. A prepared `scene.json` skips this step.
 2. **Base selection.** Cameras are ordered by optical-axis yaw. The median-yaw view becomes the base unless `--base` is provided. All poses are then expressed in the base-camera coordinate system.
-3. **Native-aspect depth.** Fit the original images onto a shared depth canvas without stretching, transform intrinsics for resize/padding, and estimate posed depth before reconstruction crop/resize.
-4. **Aligned reconstruction inputs.** Center-crop (`crop`) or resize (`resize`) each view into the 960×512, 1920×1024, and 3840×2048 RGB pyramid. Apply the identical per-view transform to depth, confidence, and multiview features. Exclude padding/invalid pixels and unproject with the transformed intrinsics.
+3. **Depth preparation.** In `crop` mode, estimate depth from the center-cropped 960×512 RGB with its cropped intrinsics. In `resize` mode, estimate depth on a native-aspect canvas before reconstruction stretching.
+4. **Aligned reconstruction inputs.** Center-crop (`crop`) or resize (`resize`) each view into the 960×512, 1920×1024, and 3840×2048 RGB pyramid. Only `resize` mode requires mapping depth, confidence, and multiview features from the native-aspect canvas. Unproject using the aligned intrinsics.
 5. **Sparse frustum lattice.** Valid points inside the base frustum are quantized into the non-uniform frustum lattice and aggregated into sparse voxel features.
 6. **Coarse reconstruction.** The frozen 960P sparse network predicts the initial Gaussian scene.
 7. **Resolution lifting.** Context features sampled from the 2K and 4K images refine the sparse voxel features and Gaussian parameters.

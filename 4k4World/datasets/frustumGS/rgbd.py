@@ -202,11 +202,12 @@ class FrustumDepth2Voxel4KDatasetBasic:
         )
 
     def _load_images(self, frames, base_index):
-        """Read each RGB once; keep native rays for depth before reconstruction warping."""
-        with Image.open(frames[base_index]["image_4k_path"]) as base:
-            scale = self.depth_long_side / max(base.size)
-            depth_w = max(32, math.ceil(base.width * scale / 32 - 1e-8) * 32)
-            depth_h = max(32, math.ceil(base.height * scale / 32 - 1e-8) * 32)
+        """Crop: estimate aligned 960P depth. Resize: retain native-aspect depth."""
+        if self.image_mode == "resize":
+            with Image.open(frames[base_index]["image_4k_path"]) as base:
+                scale = self.depth_long_side / max(base.size)
+                depth_w = max(32, math.ceil(base.width * scale / 32 - 1e-8) * 32)
+                depth_h = max(32, math.ceil(base.height * scale / 32 - 1e-8) * 32)
 
         def load(frame):
             geometry = self._image_geometry(frame["image_4k_path"])
@@ -214,6 +215,12 @@ class FrustumDepth2Voxel4KDatasetBasic:
             normalized = frame["normalized_intrinsic"].copy()
             with Image.open(frame["image_4k_path"]) as source:
                 source = source.convert("RGB")
+                if self.image_mode == "crop":
+                    levels = self._load_image_pyramid(frame, geometry, source)
+                    intrinsic = _intrinsic_matrix(frame["normalized_intrinsic"])
+                    valid = torch.ones((1, ch, cw), dtype=torch.bool)
+                    theta = torch.eye(2, 3)
+                    return levels, levels[0], intrinsic, valid, theta
                 scale = min(depth_w / source.width, depth_h / source.height)
                 width = max(1, round(source.width * scale))
                 height = max(1, round(source.height * scale))
@@ -315,9 +322,10 @@ class FrustumDepth2Voxel4KDatasetBasic:
             native, native_k, frames, base_index
         )
         low_images, image_intrinsics = pyramid["low"], pyramid["low_k"]
-        depths, confidence, multiview_feature = self._warp_depth(
-            depths, confidence, multiview_feature, valid_canvas, theta, low_images.shape[-2:]
-        )
+        if self.image_mode == "resize":
+            depths, confidence, multiview_feature = self._warp_depth(
+                depths, confidence, multiview_feature, valid_canvas, theta, low_images.shape[-2:]
+            )
         depth_intrinsics = image_intrinsics.numpy()
         if pose_scale != 1.0:
             for frame in frames:

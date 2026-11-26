@@ -2,6 +2,7 @@
 import importlib
 import tempfile
 import unittest
+from unittest import mock
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -79,7 +80,11 @@ class ImageModesTest(unittest.TestCase):
                 dataset = Dataset(image_mode=mode, include_4k=False, depth_long_side=64)
                 pyramid, (native, native_k, valid, theta) = dataset._load_images(frames, 0)
                 self.assertEqual(tuple(pyramid["low"].shape), (3, 3, 512, 960))
-                self.assertEqual(tuple(native.shape), (3, 3, 32, 64))
+                depth_h, depth_w = (512, 960) if mode == "crop" else (32, 64)
+                self.assertEqual(tuple(native.shape), (3, 3, depth_h, depth_w))
+                if mode == "crop":
+                    torch.testing.assert_close(native, pyramid["low"], rtol=0, atol=0)
+                    torch.testing.assert_close(theta, torch.eye(2, 3)[None].repeat(3, 1, 1))
                 # A camera ray must map to the same native pixel via K or via the crop/resize grid.
                 ray = np.array([.02, .03, 1], np.float32)
                 for index, frame in enumerate(frames):
@@ -90,10 +95,11 @@ class ImageModesTest(unittest.TestCase):
                     projected = native_k[index] @ ray
                     np.testing.assert_allclose(mapped, 2 * projected[:2] - 1, atol=1e-6)
                 # Padded pixels and invalid depths must not alter a constant valid depth surface.
-                depth = np.full((3, 32, 64), 2., np.float32)
+                depth = np.full((3, depth_h, depth_w), 2., np.float32)
                 confidence = np.ones_like(depth)
                 coords = torch.nn.functional.affine_grid(
-                    torch.eye(2, 3)[None].expand(3, -1, -1), [3, 1, 4, 8], align_corners=False
+                    torch.eye(2, 3)[None].expand(3, -1, -1),
+                    [3, 1, depth_h // 8, depth_w // 8], align_corners=False
                 ).permute(0, 3, 1, 2)
                 warped, conf, mv = dataset._warp_depth(depth, confidence, coords, valid, theta, (512, 960))
                 self.assertTrue(np.isfinite(warped).all())
@@ -102,6 +108,32 @@ class ImageModesTest(unittest.TestCase):
                 self.assertEqual(tuple(mv.shape), (3, 2, 64, 120))
                 expected = theta[:, :, :2] @ torch.tensor([1 / 120, 1 / 64]) + theta[:, :, 2]
                 torch.testing.assert_close(mv[:, :, 32, 60], expected, atol=1e-5, rtol=1e-5)
+
+    def test_crop_depth_is_aligned_without_warp(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "image.png"
+            Image.new("RGB", (401, 301), (40, 80, 120)).save(path)
+            dataset = Dataset(image_mode="crop", include_4k=False)
+            frames = [dict(image_path=path, image_4k_path=path,
+                           normalized_intrinsic=np.array([1.2, 1.3, .5, .5], np.float32),
+                           c2w=np.eye(4, dtype=np.float32)) for _ in range(2)]
+
+            def estimate(images, intrinsics, selected, base_index):
+                self.assertEqual(tuple(images.shape), (2, 3, 512, 960))
+                for index, frame in enumerate(selected):
+                    fx, fy, cx, cy = frame["normalized_intrinsic"]
+                    np.testing.assert_allclose(intrinsics[index], [[fx, 0, cx], [0, fy, cy], [0, 0, 1]])
+                depth = np.full((2, 512, 960), 2., np.float32)
+                return depth, np.ones_like(depth), None, 1.
+
+            with mock.patch.object(dataset, "_estimate_depth", side_effect=estimate), \
+                 mock.patch.object(dataset, "_warp_depth", side_effect=AssertionError("Crop depth must not be warped")):
+                item = dataset.read_instance(
+                    {"path": directory},
+                    prepared_selection={"context_frames": frames, "context_base_idx": 0},
+                )
+            self.assertEqual(tuple(item["pcd"].shape), (2, 512, 960, 3))
+            self.assertEqual(tuple(item["x_ref_image"].shape), (2, 3, 512, 960))
 
     def test_invalid_depth_is_not_interpolated_into_valid_pixels(self):
         depth = np.array([[[2., np.nan], [-1., 2.]]], np.float32)
