@@ -9,7 +9,7 @@
     </marker>
   </defs>
   <rect width="960" height="520" rx="24" fill="url(#bg)"/>
-  <text x="480" y="36" fill="#dce5ff" font-family="sans-serif" font-size="22" text-anchor="middle">approximately 70° camera-yaw span</text>
+  <text x="480" y="36" fill="#dce5ff" font-family="sans-serif" font-size="22" text-anchor="middle">camera-yaw span &lt; 70°</text>
   <text x="480" y="61" fill="#8fa6dc" font-family="sans-serif" font-size="14" text-anchor="middle">schematic trajectory—not drawn to scale</text>
   <circle cx="480" cy="125" r="54" fill="#273252" stroke="#8aa4ff" stroke-width="3"/>
   <path d="M451 142 Q480 89 509 142 Z" fill="#8aa4ff" opacity=".8"/>

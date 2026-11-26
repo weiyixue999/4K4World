@@ -11,7 +11,7 @@
 
 ## Capture guidance
 
-Capture **five images** to reconstruct a front-facing scene. Their camera optical-axis yaw relative to the central base view should stay within `-35°` to `+35°`; covering the full range is not required. Keep the subject near the image center and retain substantial overlap between adjacent views.
+Capture **five images** to reconstruct a front-facing scene. Their camera optical-axis yaw relative to the central base view should stay within `-35°` to `+35°`, with a total camera-yaw span of **less than 70°**. Keep the subject near the image center and retain substantial overlap between adjacent views.
 
 ![Five-view capture guidance](support/assets/capture_guide.svg)
 
