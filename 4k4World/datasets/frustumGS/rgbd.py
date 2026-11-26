@@ -172,10 +172,15 @@ class FrustumDepth2Voxel4KDatasetBasic:
                 normalized = _crop_intrinsic(
                     normalized, source_h, source_w, raw_h, raw_w, top, left
                 )
-            image = image.resize(
-                (factor * crop_w, factor * crop_h), Image.Resampling.LANCZOS
-            )
-            image_4k = np.array(image, dtype=np.uint8, copy=True) if self.include_4k else None
+            if self.image_mode == "resize":
+                image = image.resize(
+                    (factor * crop_w, factor * crop_h), Image.Resampling.LANCZOS
+                )
+            # Crop levels each use the same native crop, avoiding repeated interpolation.
+            image_4k = np.array(
+                image.resize((4 * crop_w, 4 * crop_h), Image.Resampling.LANCZOS),
+                dtype=np.uint8, copy=True,
+            ) if self.include_4k else None
             image_2k = np.array(
                 image.resize((2 * crop_w, 2 * crop_h), Image.Resampling.LANCZOS),
                 dtype=np.uint8,

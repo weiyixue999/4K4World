@@ -93,6 +93,8 @@ image sizes differ. Arbitrary image sizes do not guarantee successful pose estim
 substantial overlap, a static scene, and consistent captures are still required.
 
 **Depth preprocessing follows the selected image mode.** In `crop` mode, the
+original center-cropped image is resized independently to 960×512, 1920×1024,
+and 3840×2048, with only one resize per level. The
 center-cropped 960×512 reconstruction RGB and its corresponding intrinsics are
 passed directly to the depth model. Depth, confidence, and UniMatch multiview
 features are already aligned with reconstruction and are not warped afterward.

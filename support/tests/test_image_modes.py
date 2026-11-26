@@ -54,13 +54,21 @@ class ImageModesTest(unittest.TestCase):
             path = Path(directory) / "image.png"
             image = Image.fromarray(np.random.default_rng(0).integers(0, 256, (301, 401, 3), dtype=np.uint8))
             image.save(path)
-            dataset = Dataset(image_mode="crop", include_4k=False)
-            frame = dict(image_4k_path=path, normalized_intrinsic=np.array([1., 1., .5, .5], np.float32))
-            _, _, medium, _, _, _ = dataset._load_image_pyramid(frame, dataset._image_geometry(path))
             ch = round(401 / 1.875)
             top = (301 - ch) // 2
-            expected = np.asarray(image.crop((0, top, 401, top + ch)).resize((1920, 1024), Image.Resampling.LANCZOS))
-            np.testing.assert_array_equal(medium.permute(1, 2, 0).numpy(), expected)
+            cropped = image.crop((0, top, 401, top + ch))
+            for include_4k in [False, True]:
+                with self.subTest(include_4k=include_4k):
+                    dataset = Dataset(image_mode="crop", include_4k=include_4k)
+                    frame = dict(image_4k_path=path, normalized_intrinsic=np.array([1., 1., .5, .5], np.float32))
+                    low, _, medium, _, high, _ = dataset._load_image_pyramid(frame, dataset._image_geometry(path))
+                    expected_low = np.asarray(cropped.resize((960, 512), Image.Resampling.LANCZOS), dtype=np.float32) / 255
+                    expected_medium = np.asarray(cropped.resize((1920, 1024), Image.Resampling.LANCZOS))
+                    np.testing.assert_array_equal(low.permute(1, 2, 0).numpy(), expected_low)
+                    np.testing.assert_array_equal(medium.permute(1, 2, 0).numpy(), expected_medium)
+                    if include_4k:
+                        expected_high = np.asarray(cropped.resize((3840, 2048), Image.Resampling.LANCZOS))
+                        np.testing.assert_array_equal(high.permute(1, 2, 0).numpy(), expected_high)
 
     def test_orbit_scale_defaults_to_4p5(self):
         normalize = importlib.import_module('4k4World.datasets.frustumGS.dataset_utils').normalize_spherical_pose_scale
