@@ -15,26 +15,25 @@ import torch.nn.functional as F
 from PIL import Image
 
 
-def normalize_spherical_pose_scale(frames):
-    """Apply the legacy NVS orbit-radius scale before base-camera rebasing.
-
-    This is a runtime camera convention, not a change to stored calibration.
-    Context and target cameras jointly define the same orbit as legacy scenes.
-    """
+def normalize_spherical_pose_scale(frames, target_radius=4.5):
+    """Fit the context optical-axis intersection and scale its mean orbit radius."""
     centers = np.stack([frame["c2w"][:3, 3] for frame in frames]).astype(np.float64)
     directions = np.stack([frame["c2w"][:3, 2] for frame in frames]).astype(np.float64)
     directions /= np.linalg.norm(directions, axis=1, keepdims=True).clip(1e-12)
     projectors = np.eye(3, dtype=np.float64)[None] - directions[:, :, None] * directions[:, None, :]
-    focus = np.linalg.lstsq(
-        projectors.sum(axis=0), np.einsum("nij,nj->i", projectors, centers), rcond=None
-    )[0]
+    system = projectors.sum(axis=0)
+    if np.linalg.cond(system) > 1e8:
+        print("[pose-scale] skipped: camera axes do not constrain an orbit center")
+        return 1.0
+    focus = np.linalg.lstsq(system, np.einsum("nij,nj->i", projectors, centers), rcond=None)[0]
     radius = float(np.linalg.norm(centers - focus[None], axis=1).mean())
-    if not np.isfinite(radius) or radius <= 0.0:
-        raise RuntimeError("Invalid spherical camera orbit")
-    scale = np.float32(1.0 / radius)
+    if not np.isfinite(radius) or radius <= 1e-8:
+        print("[pose-scale] skipped: camera orbit has no measurable radius")
+        return 1.0
+    scale = np.float32(target_radius / radius)
     for frame in frames:
         frame["c2w"][:3, 3] *= scale
-        frame["source_pose_scale"] = float(scale)
+    print(f"[pose-scale] orbit radius {radius:.6g} -> {target_radius:g}; translation scale={scale:.6g}")
     return float(scale)
 
 

@@ -12,7 +12,10 @@ from PIL import Image
 import torch
 import torch.nn.functional as F
 
-from .dataset_utils import build_dense_world_points, build_online_render_masks, pixel_intrinsic
+from .dataset_utils import (
+    build_dense_world_points, build_online_render_masks,
+    normalize_spherical_pose_scale, pixel_intrinsic,
+)
 
 
 def _intrinsic_matrix(values):
@@ -56,6 +59,7 @@ class FrustumDepth2Voxel4KDatasetBasic:
         center_crop_size=(512, 960),
         image_mode="crop",
         depth_long_side=960,
+        pose_orbit_radius=4.5,
         scene_scale_ratio=10.0,
         dataset_preprocess_args=None,
         unimatch_depth_args=None,
@@ -80,6 +84,9 @@ class FrustumDepth2Voxel4KDatasetBasic:
         if self.depth_long_side < 32:
             raise ValueError("depth_long_side must be at least 32")
         self.scene_scale_ratio = float(scene_scale_ratio)
+        self.pose_orbit_radius = None if pose_orbit_radius is None else float(pose_orbit_radius)
+        if self.pose_orbit_radius is not None and self.pose_orbit_radius <= 0:
+            raise ValueError("pose_orbit_radius must be positive or null")
         if self.image_2k_max_side != 2 * self.max_image_side:
             raise ValueError("2K long side must be twice the low-resolution long side")
         if self.image_4k_max_side != 4 * self.max_image_side:
@@ -147,26 +154,25 @@ class FrustumDepth2Voxel4KDatasetBasic:
         ) // 2
 
     def _load_image_pyramid(self, frame, geometry, source=None):
-        resized_h, resized_w, crop_h, crop_w, crop_top, crop_left = geometry
+        _, _, crop_h, crop_w, _, _ = geometry
         path = frame["image_4k_path"]
         with Image.open(path) if source is None else nullcontext(source) as source:
             source_w, source_h = source.size
             factor = 4 if self.include_4k else 2
-            if self.image_mode == "resize":
-                full_h, full_w = factor * crop_h, factor * crop_w
-            else:
-                full_h, full_w = self._resize_to_long_side(
-                    source_h, source_w,
-                    self.image_4k_max_side if self.include_4k else self.image_2k_max_side,
-                )
-            top = int(round(crop_top * full_h / resized_h))
-            left = int(round(crop_left * full_w / resized_w))
-            bottom = int(round((crop_top + crop_h) * full_h / resized_h))
-            right = int(round((crop_left + crop_w) * full_w / resized_w))
+            normalized = frame["normalized_intrinsic"].copy()
             image = source.convert("RGB")
-            if image.size != (full_w, full_h):
-                image = image.resize((full_w, full_h), Image.Resampling.LANCZOS)
-            image = image.crop((left, top, right, bottom)).resize(
+            if self.image_mode == "crop":
+                ratio = crop_w / crop_h
+                if source_w / source_h >= ratio:
+                    raw_w, raw_h = round(source_h * ratio), source_h
+                else:
+                    raw_w, raw_h = source_w, round(source_w / ratio)
+                left, top = (source_w - raw_w) // 2, (source_h - raw_h) // 2
+                image = image.crop((left, top, left + raw_w, top + raw_h))
+                normalized = _crop_intrinsic(
+                    normalized, source_h, source_w, raw_h, raw_w, top, left
+                )
+            image = image.resize(
                 (factor * crop_w, factor * crop_h), Image.Resampling.LANCZOS
             )
             image_4k = np.array(image, dtype=np.uint8, copy=True) if self.include_4k else None
@@ -181,15 +187,6 @@ class FrustumDepth2Voxel4KDatasetBasic:
                 copy=True,
             ) / 255.0
 
-        normalized = _crop_intrinsic(
-            frame["normalized_intrinsic"],
-            resized_h,
-            resized_w,
-            crop_h,
-            crop_w,
-            crop_top,
-            crop_left,
-        )
         frame["normalized_intrinsic"] = normalized
         low_k = torch.from_numpy(pixel_intrinsic(normalized, crop_h, crop_w))
         return (
@@ -316,9 +313,13 @@ class FrustumDepth2Voxel4KDatasetBasic:
         for frame in frames:
             frame["c2w"] = (base_w2c @ frame["c2w"]).astype(np.float32)
         frames[base_index]["c2w"] = np.eye(4, dtype=np.float32)
+        pose_scale = (
+            normalize_spherical_pose_scale(frames, self.pose_orbit_radius)
+            if self.pose_orbit_radius is not None else 1.0
+        )
 
         pyramid, (native, native_k, valid_canvas, theta) = self._load_images(frames, base_index)
-        depths, confidence, multiview_feature, pose_scale = self._estimate_depth(
+        depths, confidence, multiview_feature, depth_pose_scale = self._estimate_depth(
             native, native_k, frames, base_index
         )
         low_images, image_intrinsics = pyramid["low"], pyramid["low_k"]
@@ -327,9 +328,9 @@ class FrustumDepth2Voxel4KDatasetBasic:
                 depths, confidence, multiview_feature, valid_canvas, theta, low_images.shape[-2:]
             )
         depth_intrinsics = image_intrinsics.numpy()
-        if pose_scale != 1.0:
+        if depth_pose_scale != 1.0:
             for frame in frames:
-                frame["c2w"][:3, 3] *= np.float32(pose_scale)
+                frame["c2w"][:3, 3] *= np.float32(depth_pose_scale)
 
         c2w = np.stack([frame["c2w"] for frame in frames])
         points, frustum_mask = build_dense_world_points(
@@ -377,6 +378,7 @@ class FrustumDepth2Voxel4KDatasetBasic:
             ).bool(),
             "x_image_paths": [str(frame["image_path"]) for frame in frames],
             "x_scene_scale": torch.tensor(scene_scale, dtype=torch.float32),
+            "x_pose_scale": torch.tensor(pose_scale, dtype=torch.float32),
         }
         if self.include_4k:
             result.update(

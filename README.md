@@ -79,6 +79,8 @@ python infer.py \
 
 `--pose-model` accepts `colmap`, `da3`, or `pi3x`. `--depth-model` accepts `unimatch`, `da3`, or `pi3x`. `--base` is optional and may be an absolute path or filename. Without it, the trajectory-middle view is selected from the estimated camera optical-axis yaw.
 
+For both posed and unposed inputs, camera translations are normalized before depth inference to a mean orbit radius of **4.5**, estimated from the context cameras' optical axes. Intrinsics and rotations are unchanged, and input files are never modified. The applied translation multiplier is recorded in `inference.json`. Set `dataset.args.pose_orbit_radius` to `null` in the configuration to retain the original pose scale. Degenerate camera rigs without a well-constrained orbit center retain their original scale.
+
 <!--
 ### Image modes
 

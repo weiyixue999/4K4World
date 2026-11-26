@@ -42,10 +42,45 @@ class ImageModesTest(unittest.TestCase):
                             if mode == "resize":
                                 np.testing.assert_allclose(frame["normalized_intrinsic"], normalized)
                             else:
-                                rh, rw, ch, cw, top, left = geometry
-                                expected = normalized * [rw / cw, rh / ch, rw / cw, rh / ch]
+                                sw, sh = size
+                                cw, ch = (round(sh * 1.875), sh) if sw / sh >= 1.875 else (sw, round(sw / 1.875))
+                                left, top = (sw - cw) // 2, (sh - ch) // 2
+                                expected = normalized * [sw / cw, sh / ch, sw / cw, sh / ch]
                                 expected[2:] -= [left / cw, top / ch]
                                 np.testing.assert_allclose(frame["normalized_intrinsic"], expected, rtol=1e-6)
+
+    def test_crop_is_applied_to_original_pixels(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "image.png"
+            image = Image.fromarray(np.random.default_rng(0).integers(0, 256, (301, 401, 3), dtype=np.uint8))
+            image.save(path)
+            dataset = Dataset(image_mode="crop", include_4k=False)
+            frame = dict(image_4k_path=path, normalized_intrinsic=np.array([1., 1., .5, .5], np.float32))
+            _, _, medium, _, _, _ = dataset._load_image_pyramid(frame, dataset._image_geometry(path))
+            ch = round(401 / 1.875)
+            top = (301 - ch) // 2
+            expected = np.asarray(image.crop((0, top, 401, top + ch)).resize((1920, 1024), Image.Resampling.LANCZOS))
+            np.testing.assert_array_equal(medium.permute(1, 2, 0).numpy(), expected)
+
+    def test_orbit_scale_defaults_to_4p5(self):
+        normalize = importlib.import_module('4k4World.datasets.frustumGS.dataset_utils').normalize_spherical_pose_scale
+        frames = []
+        for angle in np.radians([-30., -15., 0., 15., 30.]):
+            center = 28 * np.array([np.sin(angle), 0., np.cos(angle)])
+            forward = -center / 28
+            right = np.cross([0., 1., 0.], forward)
+            down = np.cross(forward, right)
+            pose = np.eye(4, dtype=np.float32)
+            pose[:3, :3] = np.stack([right, down, forward], axis=1)
+            pose[:3, 3] = center
+            frames.append(dict(c2w=pose, normalized_intrinsic=np.array([1., 1., .5, .5])))
+        rotations = [f['c2w'][:3, :3].copy() for f in frames]
+        scale = normalize(frames)
+        self.assertAlmostEqual(scale, 4.5 / 28, places=7)
+        for frame, rotation in zip(frames, rotations):
+            self.assertAlmostEqual(float(np.linalg.norm(frame['c2w'][:3, 3])), 4.5, places=5)
+            np.testing.assert_array_equal(frame['c2w'][:3, :3], rotation)
+            np.testing.assert_array_equal(frame['normalized_intrinsic'], [1., 1., .5, .5])
 
     def test_render_camera(self):
         original_k = torch.tensor([2800., 2850., 1010., 1900.])

@@ -129,6 +129,7 @@ def run(args, scene_path):
             "pose_model": args.pose_model if args.input_mode == "unposed" else "provided",
             "depth_model": args.depth_model,
             "image_mode": args.image_mode,
+            "pose_translation_scale": float(batch["x_pose_scale"].reshape(-1)[0]),
             "seconds": time.perf_counter() - start,
         }
         attributer = engine.error_attributer
