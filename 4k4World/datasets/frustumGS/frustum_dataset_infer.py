@@ -82,8 +82,8 @@ def _load_record(manifest_path, requested_base=None):
             }
         )
         names.append(relative_path)
-    if len(frames) != 5:
-        raise ValueError(f"{manifest_path}: expected exactly five context views, got {len(frames)}")
+    if len(frames) < 2:
+        raise ValueError(f"{manifest_path}: expected at least two context views, got {len(frames)}")
 
     c2w = np.stack([frame["c2w"] for frame in frames])
     if requested_base is None:

@@ -65,6 +65,72 @@ class ImageModesTest(unittest.TestCase):
             self.assertEqual((height, width), (h, w))
             torch.testing.assert_close(k, landscape_k)
 
+    def test_mixed_sizes_native_depth_and_rays(self):
+        sizes = [(203, 101), (117, 234), (199, 351)]
+        for mode in ["crop", "resize"]:
+            with self.subTest(mode=mode), tempfile.TemporaryDirectory() as directory:
+                frames = []
+                for index, size in enumerate(sizes):
+                    path = Path(directory) / f"{index}.png"
+                    Image.new("RGB", size, (50, 90, 150)).save(path)
+                    k = np.array([1.2, 1.3, .43, .56], np.float32)
+                    frames.append(dict(image_path=path, image_4k_path=path,
+                                       normalized_intrinsic=k, c2w=np.eye(4, dtype=np.float32)))
+                dataset = Dataset(image_mode=mode, include_4k=False, depth_long_side=64)
+                pyramid, (native, native_k, valid, theta) = dataset._load_images(frames, 0)
+                self.assertEqual(tuple(pyramid["low"].shape), (3, 3, 512, 960))
+                self.assertEqual(tuple(native.shape), (3, 3, 32, 64))
+                # A camera ray must map to the same native pixel via K or via the crop/resize grid.
+                ray = np.array([.02, .03, 1], np.float32)
+                for index, frame in enumerate(frames):
+                    fx, fy, cx, cy = frame["normalized_intrinsic"]
+                    target = torch.tensor([2 * (fx * ray[0] + cx) - 1,
+                                           2 * (fy * ray[1] + cy) - 1, 1])
+                    mapped = (theta[index] @ target).numpy()
+                    projected = native_k[index] @ ray
+                    np.testing.assert_allclose(mapped, 2 * projected[:2] - 1, atol=1e-6)
+                # Padded pixels and invalid depths must not alter a constant valid depth surface.
+                depth = np.full((3, 32, 64), 2., np.float32)
+                confidence = np.ones_like(depth)
+                coords = torch.nn.functional.affine_grid(
+                    torch.eye(2, 3)[None].expand(3, -1, -1), [3, 1, 4, 8], align_corners=False
+                ).permute(0, 3, 1, 2)
+                warped, conf, mv = dataset._warp_depth(depth, confidence, coords, valid, theta, (512, 960))
+                self.assertTrue(np.isfinite(warped).all())
+                np.testing.assert_allclose(warped[:, 256, 480], 2.)
+                self.assertTrue((conf[:, 256, 480] > 0).all())
+                self.assertEqual(tuple(mv.shape), (3, 2, 64, 120))
+                expected = theta[:, :, :2] @ torch.tensor([1 / 120, 1 / 64]) + theta[:, :, 2]
+                torch.testing.assert_close(mv[:, :, 32, 60], expected, atol=1e-5, rtol=1e-5)
+
+    def test_invalid_depth_is_not_interpolated_into_valid_pixels(self):
+        depth = np.array([[[2., np.nan], [-1., 2.]]], np.float32)
+        confidence = np.ones_like(depth)
+        valid = torch.ones((1, 1, 2, 2), dtype=torch.bool)
+        theta = torch.eye(2, 3)[None]
+        warped, conf, _ = Dataset._warp_depth(depth, confidence, None, valid, theta, (4, 4))
+        self.assertTrue(np.isfinite(warped).all())
+        np.testing.assert_allclose(warped[warped > 0], 2.)
+        self.assertTrue((conf[warped < 0] == 0).all())
+
+    def test_variable_view_count_and_odd_dimensions(self):
+        loader = importlib.import_module("4k4World.datasets.frustumGS.frustum_dataset_infer")
+        import json
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory); (root / "context").mkdir()
+            frames = {}
+            for index in range(9):
+                path = root / "context" / f"{index}.png"
+                Image.new("RGB", (101 + index, 203 + index)).save(path)
+                frames[f"context/{index}.png"] = dict(
+                    width=101 + index, height=203 + index,
+                    intrinsics=dict(fx=100, fy=110, cx=50, cy=100), c2w=np.eye(4).tolist()
+                )
+            manifest = root / "scene.json"
+            for count in [2, 3, 5, 9]:
+                manifest.write_text(json.dumps(dict(pose_convention="opengl_c2w", frames=dict(list(frames.items())[:count]))))
+                self.assertEqual(len(loader._load_record(manifest).frames), count)
+
 
 if __name__ == "__main__":
     unittest.main()

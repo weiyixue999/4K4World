@@ -3,8 +3,9 @@
 from __future__ import annotations
 
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import nullcontext
 import importlib
-from pathlib import Path
+import math
 
 import numpy as np
 from PIL import Image
@@ -54,6 +55,7 @@ class FrustumDepth2Voxel4KDatasetBasic:
         plane_downsample=1,
         center_crop_size=(512, 960),
         image_mode="crop",
+        depth_long_side=960,
         scene_scale_ratio=10.0,
         dataset_preprocess_args=None,
         unimatch_depth_args=None,
@@ -74,6 +76,9 @@ class FrustumDepth2Voxel4KDatasetBasic:
         if image_mode not in {"crop", "resize"}:
             raise ValueError(f"Unsupported image mode: {image_mode}")
         self.image_mode = image_mode
+        self.depth_long_side = int(depth_long_side)
+        if self.depth_long_side < 32:
+            raise ValueError("depth_long_side must be at least 32")
         self.scene_scale_ratio = float(scene_scale_ratio)
         if self.image_2k_max_side != 2 * self.max_image_side:
             raise ValueError("2K long side must be twice the low-resolution long side")
@@ -113,7 +118,7 @@ class FrustumDepth2Voxel4KDatasetBasic:
             ),
         }[self.depth_source]
         provider_type = getattr(importlib.import_module(module_name, __package__), class_name)
-        self._depth_provider = provider_type(num_views=5, **options)
+        self._depth_provider = provider_type(**options)
         return self._depth_provider
 
     @staticmethod
@@ -141,10 +146,10 @@ class FrustumDepth2Voxel4KDatasetBasic:
             resized_w - crop_w
         ) // 2
 
-    def _load_image_pyramid(self, frame, geometry):
+    def _load_image_pyramid(self, frame, geometry, source=None):
         resized_h, resized_w, crop_h, crop_w, crop_top, crop_left = geometry
         path = frame["image_4k_path"]
-        with Image.open(path) as source:
+        with Image.open(path) if source is None else nullcontext(source) as source:
             source_w, source_h = source.size
             factor = 4 if self.include_4k else 2
             if self.image_mode == "resize":
@@ -196,9 +201,43 @@ class FrustumDepth2Voxel4KDatasetBasic:
             _pixel_scale(low_k, 4),
         )
 
-    def _load_images(self, frames, geometry):
+    def _load_images(self, frames, base_index):
+        """Read each RGB once; keep native rays for depth before reconstruction warping."""
+        with Image.open(frames[base_index]["image_4k_path"]) as base:
+            scale = self.depth_long_side / max(base.size)
+            depth_w = max(32, math.ceil(base.width * scale / 32 - 1e-8) * 32)
+            depth_h = max(32, math.ceil(base.height * scale / 32 - 1e-8) * 32)
+
+        def load(frame):
+            geometry = self._image_geometry(frame["image_4k_path"])
+            rh, rw, ch, cw, top, left = geometry
+            normalized = frame["normalized_intrinsic"].copy()
+            with Image.open(frame["image_4k_path"]) as source:
+                source = source.convert("RGB")
+                scale = min(depth_w / source.width, depth_h / source.height)
+                width = max(1, round(source.width * scale))
+                height = max(1, round(source.height * scale))
+                pad_x, pad_y = (depth_w - width) // 2, (depth_h - height) // 2
+                canvas = Image.new("RGB", (depth_w, depth_h))
+                canvas.paste(source.resize((width, height), Image.Resampling.LANCZOS), (pad_x, pad_y))
+                native = torch.from_numpy(np.array(canvas, copy=True)).permute(2, 0, 1).float() / 255
+                levels = self._load_image_pyramid(frame, geometry, source)
+            native_k = normalized * ([width / depth_w, height / depth_h] * 2)
+            native_k[2:] += [pad_x / depth_w, pad_y / depth_h]
+            valid = torch.zeros((1, depth_h, depth_w), dtype=torch.bool)
+            valid[:, pad_y : pad_y + height, pad_x : pad_x + width] = True
+            # Map reconstruction normalized coordinates into the native depth canvas.
+            theta = torch.tensor([
+                [cw / rw * width / depth_w, 0,
+                 ((2 * left + cw) / rw * width + 2 * pad_x) / depth_w - 1],
+                [0, ch / rh * height / depth_h,
+                 ((2 * top + ch) / rh * height + 2 * pad_y) / depth_h - 1],
+            ], dtype=torch.float32)
+            return levels, native, _intrinsic_matrix(native_k), valid, theta
+
         with ThreadPoolExecutor(max_workers=min(len(frames), 8)) as pool:
-            levels = list(pool.map(lambda frame: self._load_image_pyramid(frame, geometry), frames))
+            loaded = list(pool.map(load, frames))
+        levels = [item[0] for item in loaded]
         pyramid = {
             "low": torch.stack([item[0] for item in levels]),
             "low_k": torch.stack([item[1] for item in levels]).float(),
@@ -208,30 +247,27 @@ class FrustumDepth2Voxel4KDatasetBasic:
         if self.include_4k:
             pyramid["4k"] = torch.stack([item[4] for item in levels])
             pyramid["4k_k"] = torch.stack([item[5] for item in levels]).float()
-        return pyramid
-
-    def _estimate_depth(self, images, frames, base_index):
-        provider = self._get_depth_provider()
-        intrinsics = np.stack(
-            [_intrinsic_matrix(frame["normalized_intrinsic"]) for frame in frames]
+        return pyramid, (
+            torch.stack([item[1] for item in loaded]),
+            np.stack([item[2] for item in loaded]),
+            torch.stack([item[3] for item in loaded]),
+            torch.stack([item[4] for item in loaded]),
         )
-        prepared, intrinsics = provider.prepare_inputs(images.float(), intrinsics)
-        height, width = prepared.shape[-2:]
-        for frame, intrinsic in zip(frames, intrinsics):
-            frame["normalized_intrinsic"] = np.asarray(
-                [intrinsic[0, 0], intrinsic[1, 1], intrinsic[0, 2], intrinsic[1, 2]],
-                dtype=np.float32,
-            )
+
+    def _estimate_depth(self, images, intrinsics, frames, base_index):
+        provider = self._get_depth_provider()
+        provider.num_views = len(frames)
         c2w = np.stack([frame["c2w"] for frame in frames])
         if self.depth_source == "unimatch":
-            result = provider(prepared, intrinsics, c2w)
+            provider.input_height, provider.input_width = images.shape[-2:]
+            result = provider(images, intrinsics, c2w)
             depth = result["depth"]
             confidence = result["confidence"]
             multiview_feature = result["multiview_feature"]
             pose_scale = 1.0
         else:
             depth, confidence, info = provider(
-                prepared, intrinsics, c2w, base_index=base_index, inputs_prepared=True
+                images, intrinsics, c2w, base_index=base_index, inputs_prepared=True
             )
             multiview_feature = None
             pose_scale = (
@@ -239,18 +275,31 @@ class FrustumDepth2Voxel4KDatasetBasic:
                 if self.depth_source == "pi3x" and provider.scale_gt_pose_to_pi3x
                 else 1.0
             )
-        depth = np.ascontiguousarray(depth, dtype=np.float32)
-        confidence = np.ascontiguousarray(confidence, dtype=np.float32)
-        depth_k = np.stack(
-            [pixel_intrinsic(frame["normalized_intrinsic"], *depth.shape[-2:]) for frame in frames]
-        )
-        image_k = torch.stack(
-            [
-                torch.from_numpy(pixel_intrinsic(frame["normalized_intrinsic"], height, width))
-                for frame in frames
-            ]
-        ).float()
-        return prepared, image_k, depth, confidence, depth_k, multiview_feature, pose_scale
+        return depth, confidence, multiview_feature, pose_scale
+
+    @staticmethod
+    def _warp_depth(depth, confidence, multiview, valid_canvas, theta, size):
+        """Apply the RGB transform without mixing invalid/padded depth into valid pixels."""
+        depth = torch.as_tensor(np.ascontiguousarray(depth), dtype=torch.float32)[:, None]
+        confidence = torch.as_tensor(np.ascontiguousarray(confidence), dtype=torch.float32)[:, None]
+        valid = torch.isfinite(depth) & (depth > 0) & torch.isfinite(confidence)
+        valid &= F.interpolate(valid_canvas.float(), size=depth.shape[-2:], mode="nearest") > .5
+        grid = F.affine_grid(theta, [len(depth), 1, *size], align_corners=False)
+        def sample(value, mode="bilinear"):
+            return F.grid_sample(value, grid, mode=mode, padding_mode="border", align_corners=False)
+        weight = sample(valid.float())
+        keep = (sample(valid.float(), "nearest") > .5) & (weight > 1e-8)
+        warped = sample(torch.where(valid, depth, 0)) / weight.clamp_min(1e-8)
+        depth = torch.where(keep, warped, -1)[:, 0].numpy()
+        confidence = torch.where(keep, sample(torch.where(valid, confidence, 0)), 0)[:, 0].numpy()
+        if multiview is not None:
+            feature_size = tuple(
+                max(1, round(target * feature / native))
+                for target, feature, native in zip(size, multiview.shape[-2:], valid_canvas.shape[-2:])
+            )
+            grid = F.affine_grid(theta, [len(depth), multiview.shape[1], *feature_size], align_corners=False)
+            multiview = sample(multiview.float()).to(multiview.dtype)
+        return depth, confidence, multiview
 
     def read_instance(self, instance, *, prepared_selection, **unused):
         del unused
@@ -261,17 +310,15 @@ class FrustumDepth2Voxel4KDatasetBasic:
             frame["c2w"] = (base_w2c @ frame["c2w"]).astype(np.float32)
         frames[base_index]["c2w"] = np.eye(4, dtype=np.float32)
 
-        geometry = self._image_geometry(frames[base_index]["image_path"])
-        pyramid = self._load_images(frames, geometry)
-        (
-            low_images,
-            image_intrinsics,
-            depths,
-            confidence,
-            depth_intrinsics,
-            multiview_feature,
-            pose_scale,
-        ) = self._estimate_depth(pyramid["low"], frames, base_index)
+        pyramid, (native, native_k, valid_canvas, theta) = self._load_images(frames, base_index)
+        depths, confidence, multiview_feature, pose_scale = self._estimate_depth(
+            native, native_k, frames, base_index
+        )
+        low_images, image_intrinsics = pyramid["low"], pyramid["low_k"]
+        depths, confidence, multiview_feature = self._warp_depth(
+            depths, confidence, multiview_feature, valid_canvas, theta, low_images.shape[-2:]
+        )
+        depth_intrinsics = image_intrinsics.numpy()
         if pose_scale != 1.0:
             for frame in frames:
                 frame["c2w"][:3, 3] *= np.float32(pose_scale)

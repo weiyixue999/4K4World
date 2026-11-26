@@ -36,15 +36,17 @@ def _colmap_distortion(camera):
 
 
 def estimate_colmap(images, work_dir, *, device="cuda", threads=4):
-    """Estimate one shared camera and all poses without modifying input images."""
+    """Estimate cameras and poses without modifying input images."""
     import pycolmap
 
     image_sizes = []
     for path in images:
         with Image.open(path) as image:
             image_sizes.append(image.size)
-    if len(set(image_sizes)) != 1:
-        raise ValueError("COLMAP shared-intrinsic mode requires equal image dimensions")
+    camera_mode = (
+        pycolmap.CameraMode.SINGLE if len(set(image_sizes)) == 1
+        else pycolmap.CameraMode.PER_IMAGE
+    )
 
     work_dir = Path(work_dir)
     database = work_dir / "database.db"
@@ -65,7 +67,7 @@ def estimate_colmap(images, work_dir, *, device="cuda", threads=4):
         database_path=database,
         image_path=images[0].parent,
         image_names=[path.name for path in images],
-        camera_mode=pycolmap.CameraMode.SINGLE,
+        camera_mode=camera_mode,
         extraction_options=extraction,
         device=backend,
     )

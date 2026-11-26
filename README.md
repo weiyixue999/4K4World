@@ -34,7 +34,7 @@ Place the released model files under `weights/` and `third_party/weights/` befor
 
 ## Unposed input
 
-Use this mode when only the five input images are available. Camera poses and intrinsics are estimated automatically.
+Use this mode when only input images are available. Camera poses and intrinsics are estimated automatically. At least two views are required; five views are recommended to match training. Other view counts are accepted, subject to GPU memory and successful camera estimation.
 
 ```bash
 python infer.py \
@@ -68,6 +68,23 @@ python infer.py \
 
 Both modes work with posed and unposed input. Camera estimation uses the original,
 EXIF-oriented images before reconstruction preprocessing; images are not undistorted.
+Image dimensions need not be even or divisible by a patch size. Landscape, portrait,
+square, and mixed-resolution inputs are accepted. Each view keeps its own intrinsics.
+COLMAP shares one camera for equal-sized inputs and estimates separate cameras when
+image sizes differ. Arbitrary image sizes do not guarantee successful pose estimation:
+substantial overlap, a static scene, and consistent captures are still required.
+
+**Depth is estimated before crop or stretch.** Original RGB images are scaled without
+changing their aspect ratio and letterboxed onto a common depth canvas. The canvas
+follows the base image's aspect ratio, uses a nominal longest side of 960, and rounds
+its dimensions up to multiples of 32. Intrinsics include the padding offset. UniMatch,
+posed DA3, or posed PI3X estimates depth on this canvas; DA3/PI3X may use a smaller
+internal patch grid. Only then are depth, confidence, and UniMatch multiview features
+mapped to the reconstruction crop/resize, using the same per-view image transform.
+Padding and invalid depth are excluded, and depth values are never multiplied by an
+image resize factor. A common scene-scale normalization is applied later to both
+points and camera translations. `depth_long_side` in the dataset configuration can
+adjust the depth canvas resolution.
 
 - `--image-mode crop` (default): center-crop to 1.875:1 and resize to 3840×2048.
   Rendering uses this cropped camera and the same landscape output size.
@@ -123,8 +140,8 @@ This configuration ends at the 2K Gaussian head, loads only the 960P and 2K mode
 
 1. **Camera estimation.** Raw images are EXIF-oriented once. COLMAP, DA3, or PI3X estimates intrinsics and camera-to-world poses. A prepared `scene.json` skips this step.
 2. **Base selection.** Cameras are ordered by optical-axis yaw. The median-yaw view becomes the base unless `--base` is provided. All poses are then expressed in the base-camera coordinate system.
-3. **Aligned image pyramid.** Center-crop (`crop`) or directly resize (`resize`) each native image to the reconstruction canvas. Produce aligned 960×512, 1920×1024, and 3840×2048 tensors, transforming intrinsics with the same image geometry.
-4. **Posed depth.** The selected depth model predicts one depth map per context view. Depth, confidence, intrinsics, and poses are unprojected into the base coordinate system.
+3. **Native-aspect depth.** Fit the original images onto a shared depth canvas without stretching, transform intrinsics for resize/padding, and estimate posed depth before reconstruction crop/resize.
+4. **Aligned reconstruction inputs.** Center-crop (`crop`) or resize (`resize`) each view into the 960×512, 1920×1024, and 3840×2048 RGB pyramid. Apply the identical per-view transform to depth, confidence, and multiview features. Exclude padding/invalid pixels and unproject with the transformed intrinsics.
 5. **Sparse frustum lattice.** Valid points inside the base frustum are quantized into the non-uniform frustum lattice and aggregated into sparse voxel features.
 6. **Coarse reconstruction.** The frozen 960P sparse network predicts the initial Gaussian scene.
 7. **Resolution lifting.** Context features sampled from the 2K and 4K images refine the sparse voxel features and Gaussian parameters.
@@ -144,7 +161,7 @@ python infer.py \
   --output outputs/example
 ```
 
-A posed scene contains exactly five images under `context/` and one `scene.json` file. Intrinsics are expressed in pixels at each image's stored resolution. Every `c2w` is a $4\times4$ camera-to-world matrix in a shared world coordinate system using the OpenGL camera convention. All five poses must use the same scale.
+A posed scene contains at least two images under `context/` and one `scene.json` file; five images are recommended. Intrinsics are expressed in pixels at each image's own stored resolution. Every `c2w` is a $4\times4$ camera-to-world matrix in a shared world coordinate system using the OpenGL camera convention. All poses must use the same scale.
 
 ```text
 posed_scene/
@@ -180,7 +197,7 @@ The manifest format is:
 }
 ```
 
-Add one entry under `frames` for each of the five context images.
+Add one entry under `frames` for each context image.
 
 The repository includes a complete DL3DV George Washington statue example at `examples/posed_washington_statue`. The base view is still selected from the median optical-axis yaw unless `--base` is supplied.
 

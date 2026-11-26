@@ -343,12 +343,9 @@ class MultiViewUniMatch(nn.Module):
         # mono feature
         ori_h, ori_w = images.shape[-2:]
 
-        assert ori_h <= ori_w
-        if ori_w > self.max_mono_vit_input_size:
-            resize_w = self.max_mono_vit_input_size // 14 * 14
-            resize_h = int((ori_h / ori_w) * self.max_mono_vit_input_size) // 14 * 14
-        else:
-            resize_h, resize_w = ori_h // 14 * 14, ori_w // 14 * 14
+        mono_scale = min(1.0, self.max_mono_vit_input_size / max(ori_h, ori_w))
+        resize_h = max(14, int(ori_h * mono_scale) // 14 * 14)
+        resize_w = max(14, int(ori_w * mono_scale) // 14 * 14)
 
         concat = rearrange(images, "b v c h w -> (b v) c h w")
         concat = F.interpolate(

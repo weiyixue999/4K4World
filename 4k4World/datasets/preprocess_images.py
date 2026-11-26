@@ -25,8 +25,8 @@ def prepare_scene(
         for path in images_dir.iterdir()
         if path.is_file() and path.suffix.lower() in IMAGE_SUFFIXES
     )
-    if len(images) != 5:
-        raise ValueError(f"Inference expects exactly five images, got {len(images)}")
+    if len(images) < 2:
+        raise ValueError(f"Inference expects at least two images, got {len(images)}")
     if output.exists() and any(output.iterdir()):
         raise FileExistsError(f"Output directory is not empty: {output}")
     if work_dir is None:
