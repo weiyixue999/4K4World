@@ -16,10 +16,17 @@ from PIL import Image
 
 
 def normalize_spherical_pose_scale(frames, target_radius=4.5):
-    """Fit the context optical-axis intersection and scale its mean orbit radius."""
+    """Normalize orbit radius, falling back to path length for a distant focus."""
     centers = np.stack([frame["c2w"][:3, 3] for frame in frames]).astype(np.float64)
     directions = np.stack([frame["c2w"][:3, 2] for frame in frames]).astype(np.float64)
     directions /= np.linalg.norm(directions, axis=1, keepdims=True).clip(1e-12)
+    # Contexts may arrive unordered; wrap yaw around the first view before sorting.
+    yaw = np.arctan2(directions[:, 0], directions[:, 2])
+    yaw = np.arctan2(np.sin(yaw - yaw[0]), np.cos(yaw - yaw[0]))
+    length = float(np.linalg.norm(np.diff(centers[np.argsort(yaw)], axis=0), axis=1).sum())
+    if length <= 1e-8:
+        print("[pose-scale] skipped: context trajectory has no measurable translation")
+        return 1.0
     projectors = np.eye(3, dtype=np.float64)[None] - directions[:, :, None] * directions[:, None, :]
     system = projectors.sum(axis=0)
     if np.linalg.cond(system) > 1e8:
@@ -30,10 +37,14 @@ def normalize_spherical_pose_scale(frames, target_radius=4.5):
     if not np.isfinite(radius) or radius <= 1e-8:
         print("[pose-scale] skipped: camera orbit has no measurable radius")
         return 1.0
-    scale = np.float32(target_radius / radius)
+    if radius / length > 4.0:
+        scale = np.float32(3.0 / length)
+        print(f"[pose-scale] R/L={radius / length:.6g} > 4; trajectory length {length:.6g} -> 3; translation scale={scale:.6g}")
+    else:
+        scale = np.float32(target_radius / radius)
+        print(f"[pose-scale] orbit radius {radius:.6g} -> {target_radius:g}; translation scale={scale:.6g}")
     for frame in frames:
         frame["c2w"][:3, 3] *= scale
-    print(f"[pose-scale] orbit radius {radius:.6g} -> {target_radius:g}; translation scale={scale:.6g}")
     return float(scale)
 
 
