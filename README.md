@@ -61,7 +61,7 @@ The default settings are:
 
 - camera estimation: `colmap`;
 - depth estimation: `unimatch`;
-- refinement iterations: `0`;
+- refinement iterations: `2` for 4K (`0` for 2K);
 - base view: the median optical-axis yaw after pose estimation.
 - image mode: `crop`.
 
@@ -157,7 +157,7 @@ This configuration ends at the 2K Gaussian head, loads only the 960P and 2K mode
 | `--image-mode` | `crop` | `crop`: centered 1.875:1 crop; `resize`: stretch for reconstruction and render at the original aspect ratio |
 | `--pose-model` | `colmap` | Camera estimator: COLMAP with automatic DA3 fallback, or directly `da3` / `pi3x` |
 | `--depth-model` | `unimatch` | Online depth model: `unimatch`, `da3`, or `pi3x` |
-| `--iterations` | `0` | Error-refinement iterations; valid values are `0`, `1`, `2`, and `3` |
+| `--iterations` | config: 4K `2`, 2K `0` | Error-refinement iterations; valid values are `0`, `1`, `2`, and `3` |
 | `--base` | automatic | Base-image path or filename; otherwise select the median-yaw camera |
 | `--frames` | `120` | Frames in each output video |
 | `--fps` | `24` | Output video frame rate |

@@ -62,7 +62,8 @@ def reconstruct(engine, batch):
 
 def run(args, scene_path):
     config = load_config(args.config)
-    config["pipeline"]["refinement_iterations"] = args.iterations
+    if args.iterations is not None:
+        config["pipeline"]["refinement_iterations"] = args.iterations
     config["pipeline"]["use_multiview_feature"] = args.depth_model == "unimatch"
     geometry = dataset_args(config, args.depth_model)
     geometry["image_mode"] = args.image_mode
@@ -159,7 +160,10 @@ def main():
     )
     parser.add_argument("--pose-model", choices=["colmap", "da3", "pi3x"], default="colmap")
     parser.add_argument("--depth-model", choices=["unimatch", "pi3x", "da3"], default="unimatch")
-    parser.add_argument("--iterations", type=int, choices=range(4), default=0)
+    parser.add_argument(
+        "--iterations", type=int, choices=range(4), default=None,
+        help="Error-refinement iterations; defaults to the config (4K: 2, 2K: 0)",
+    )
     parser.add_argument("--base", help="Optional base-image path; default is the median-yaw view")
     parser.add_argument("--frames", type=int, default=120)
     parser.add_argument("--fps", type=int, default=24)
