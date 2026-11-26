@@ -199,7 +199,20 @@ The manifest format is:
 
 Add one entry under `frames` for each context image.
 
-The repository includes a complete DL3DV George Washington statue example at `examples/posed_washington_statue`. The base view is still selected from the median optical-axis yaw unless `--base` is supplied.
+The repository includes five native **3840×2160** DL3DV George Washington statue photographs in two examples:
+
+- `examples/posed_washington_statue`: images and their 4K camera parameters in `scene.json`.
+- `examples/unposed_washington_statue`: the same original 4K images only; cameras are estimated with COLMAP by default.
+
+These are native 4K images, not upsampled 2K images. The base view is selected from the median optical-axis yaw unless `--base` is supplied.
+
+```bash
+# Provided cameras
+python infer.py --input-mode posed --input examples/posed_washington_statue --output outputs/posed_example
+
+# Estimate cameras from images
+python infer.py --input examples/unposed_washington_statue --output outputs/unposed_example
+```
 
 To estimate cameras once and save the same posed format:
 
