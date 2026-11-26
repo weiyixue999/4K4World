@@ -15,7 +15,10 @@ Capture **five images** to reconstruct a front-facing scene. Their camera optica
 
 ![Five-view capture guidance](support/assets/capture_guide.svg)
 
-The camera path may follow a circular or elliptical arc, and the cameras only need to point approximately toward the same subject. The yaw labels refer to camera orientation, not the angular position of a camera on the trajectory. Avoid abrupt changes in zoom, distance, pitch, or exposure. The input order is not important: 4K4World estimates the camera geometry and selects the base view automatically.
+The camera path may follow a circular or elliptical arc, and the cameras only need to point approximately toward the same subject.
+
+> $\color{red}{\textsf{For better results, we highly recommend 16:9 landscape input images.}}$
+> $\color{red}{\textsf{Our model was not trained on other aspect ratios, but still supports arbitrary input resolutions.}}$
 
 ## Environment and weights
 
