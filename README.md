@@ -227,12 +227,17 @@ The repository includes five native **3840×2160** DL3DV George Washington statu
 
 These are native 4K images, not upsampled 2K images. The base view is selected from the median optical-axis yaw unless `--base` is supplied.
 
+An additional posed example, `examples/posed_horns`, contains five original **4032×3024** LLFF Horns photographs and their camera parameters. The default `crop` mode center-crops these 4:3 inputs to the reconstruction aspect ratio.
+
 ```bash
 # Provided cameras
 python infer.py --input-mode posed --input examples/posed_washington_statue --output outputs/posed_example
 
 # Estimate cameras from images
 python infer.py --input examples/unposed_washington_statue --output outputs/unposed_example
+
+# LLFF Horns with provided cameras
+python infer.py --input-mode posed --input examples/posed_horns --output outputs/horns_example
 ```
 
 To estimate cameras once and save the same posed format:
