@@ -35,7 +35,17 @@ python support/environment/verify_4k_environment.py
 
 Alternatively, reproduce the environment from `support/environment/environment-4k.yml` and `support/environment/requirements-4k.txt`.
 
-Place the released model files under `weights/` and `third_party/weights/` before inference.
+Download the released **4K4World model weights** from [Hugging Face](https://huggingface.co/WEIYIXUE/GEN3D). Run this command from the repository root; no Hugging Face login is required:
+
+```bash
+hf download WEIYIXUE/GEN3D \
+  --include "weights/gen3d/*" "checkpoint_manifest.json" \
+  --local-dir .
+```
+
+The download contains 17 module checkpoints (approximately 1.12 GB), covering the 960P base model, 2K/4K lifting models, and error refiner. Filenames match the released configurations and do not include training steps. `checkpoint_manifest.json` provides SHA256 checksums.
+
+Third-party depth and camera-estimation weights are not included in this download and must be placed separately under `third_party/weights/` before using the corresponding backend.
 
 ## Unposed input
 
