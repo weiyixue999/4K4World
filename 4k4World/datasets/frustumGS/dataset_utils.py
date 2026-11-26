@@ -16,7 +16,7 @@ from PIL import Image
 
 
 def normalize_spherical_pose_scale(frames, target_radius=4.5):
-    """Normalize orbit radius, falling back to path length for a distant focus."""
+    """Normalize reliable context orbits; leave degenerate trajectories unchanged."""
     centers = np.stack([frame["c2w"][:3, 3] for frame in frames]).astype(np.float64)
     directions = np.stack([frame["c2w"][:3, 2] for frame in frames]).astype(np.float64)
     directions /= np.linalg.norm(directions, axis=1, keepdims=True).clip(1e-12)
@@ -38,11 +38,10 @@ def normalize_spherical_pose_scale(frames, target_radius=4.5):
         print("[pose-scale] skipped: camera orbit has no measurable radius")
         return 1.0
     if radius / length > 4.0:
-        scale = np.float32(3.0 / length)
-        print(f"[pose-scale] R/L={radius / length:.6g} > 4; trajectory length {length:.6g} -> 3; translation scale={scale:.6g}")
-    else:
-        scale = np.float32(target_radius / radius)
-        print(f"[pose-scale] orbit radius {radius:.6g} -> {target_radius:g}; translation scale={scale:.6g}")
+        print(f"[pose-scale] skipped: R/L={radius / length:.6g} > 4")
+        return 1.0
+    scale = np.float32(target_radius / radius)
+    print(f"[pose-scale] orbit radius {radius:.6g} -> {target_radius:g}; translation scale={scale:.6g}")
     for frame in frames:
         frame["c2w"][:3, 3] *= scale
     return float(scale)

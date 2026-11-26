@@ -29,31 +29,33 @@ def path_length(frames):
 
 
 class PoseNormalizationTest(unittest.TestCase):
-    def test_distant_focus_uses_path_length_three(self):
+    def test_distant_focus_keeps_original_poses(self):
         frames = orbit_frames(2)
         length = path_length(frames)
         self.assertGreater(28 / length, 4)
-        rotations = [f['c2w'][:3, :3].copy() for f in frames]
+        before = [f['c2w'].copy() for f in frames]
         scale = normalize(frames)
-        self.assertAlmostEqual(scale, 3 / length, places=6)
-        self.assertAlmostEqual(path_length(frames), 3., places=5)
-        for frame, rotation in zip(frames, rotations):
-            np.testing.assert_array_equal(frame['c2w'][:3, :3], rotation)
+        self.assertEqual(scale, 1.)
+        self.assertEqual(path_length(frames), length)
+        for frame, pose in zip(frames, before):
+            np.testing.assert_array_equal(frame['c2w'], pose)
             np.testing.assert_array_equal(frame['normalized_intrinsic'], [1., 1., .5, .5])
 
     def test_path_length_does_not_depend_on_input_order_or_yaw_wrap(self):
         frames = orbit_frames(2)
-        expected = 3 / path_length(frames)
         frames = [frames[i] for i in [2, 4, 0, 3, 1]]
-        self.assertAlmostEqual(normalize(frames), expected, places=6)
+        before = [f['c2w'].copy() for f in frames]
+        self.assertEqual(normalize(frames), 1.)
+        for frame, pose in zip(frames, before):
+            np.testing.assert_array_equal(frame['c2w'], pose)
 
     def test_threshold_sides(self):
-        for angle, fallback in [(6., True), (8., False)]:
+        for angle, skipped in [(6., True), (8., False)]:
             with self.subTest(angle=angle):
                 frames = orbit_frames(angle)
                 length = path_length(frames)
-                self.assertEqual(28 / length > 4, fallback)
-                expected = 3 / length if fallback else 4.5 / 28
+                self.assertEqual(28 / length > 4, skipped)
+                expected = 1. if skipped else 4.5 / 28
                 self.assertAlmostEqual(normalize(frames), expected, places=6)
 
     def test_normal_orbit_respects_requested_radius(self):
