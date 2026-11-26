@@ -20,6 +20,8 @@ The camera path may follow a circular or elliptical arc, and the cameras only ne
 > $\color{red}{\textsf{For better results, we highly recommend 16:9 landscape input images.}}$
 > $\color{red}{\textsf{Our model was not trained on other aspect ratios, but still supports arbitrary input resolutions.}}$
 
+> **Input limitation:** Use original, uncropped images whenever possible. Images with unknown off-center cropping are not supported in unposed mode, because automatic camera estimation may not recover the shifted principal point reliably. Such images can be used in posed mode if you provide accurate intrinsics for the cropped images and their corresponding camera poses.
+
 ## Environment and weights
 
 The validated setup uses Python 3.10, PyTorch 2.6 with CUDA 12.4, and a CUDA-capable NVIDIA GPU. The installer creates the `4k4world` Conda environment and installs the sparse-convolution and Gaussian-rasterization dependencies:
