@@ -41,7 +41,7 @@ Wenhao Hong<sup>2</sup> · Yi Wei<sup>2</sup> · Siwei Liu<sup>2</sup> · Sirui 
 
 **Frustum representation → 960P reconstruction → 2K/4K feature lifting → error-guided refinement.** The sparse lattice stays fixed while progressively higher-resolution image features improve its Gaussian predictions.
 
-## Capture guidance
+## Create Your Own 3D Photo
 
 Capture **five images** to reconstruct a front-facing scene. Their camera optical-axis yaw relative to the central base view should stay within `-35°` to `+35°`, with a total camera-yaw span of **less than 70°**. Keep the subject near the image center and retain substantial overlap between adjacent views.
 
