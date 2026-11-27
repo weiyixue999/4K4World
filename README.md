@@ -241,6 +241,8 @@ An additional posed example, `examples/posed_horns`, contains five original **40
 
 `examples/posed_garden_base87` contains five original **5187×3361** Mip-NeRF 360 Garden photographs and their provided camera parameters (benchmark base frame 87, `DSC08043.JPG`).
 
+`examples/unposed_blendedmvs` contains five original **768×576** BlendedMVS photographs from scene `5c2b3ed5e611832e8aed46bf`, without camera parameters. Use `resize` mode to retain the complete images; 4K renders preserve their 4:3 aspect ratio at **3840×2880**. These input images are not native 4K photographs.
+
 ```bash
 # Provided cameras
 python infer.py --input-mode posed --input examples/posed_washington_statue --output outputs/posed_example
@@ -253,6 +255,9 @@ python infer.py --input-mode posed --input examples/posed_horns --output outputs
 
 # Garden with provided cameras
 python infer.py --input-mode posed --input examples/posed_garden_base87 --output outputs/garden_example
+
+# BlendedMVS: estimate cameras and retain the full image
+python infer.py --input examples/unposed_blendedmvs --image-mode resize --output outputs/blendedmvs_example
 ```
 
 To estimate cameras once and save the same posed format:
