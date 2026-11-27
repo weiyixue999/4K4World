@@ -6,8 +6,5 @@
       <stop offset="1" stop-color="#5eead4"/>
     </linearGradient>
   </defs>
-  <g font-family="Inter, 'Arial', sans-serif" letter-spacing="-4">
-    <text x="14" y="82" font-size="86" font-weight="900" font-style="italic" fill="url(#accent)">4K</text>
-    <text x="150" y="82" font-size="80" font-weight="700" fill="#edf3fc">4World</text>
-  </g>
+  <text x="14" y="82" font-family="Inter, 'Arial', sans-serif" font-size="80" letter-spacing="-4"><tspan font-weight="900" font-style="italic" fill="url(#accent)">4K</tspan><tspan font-weight="700" fill="#edf3fc">4World</tspan></text>
 </svg>
