@@ -22,7 +22,7 @@ Wenhao Hong<sup>2</sup> · Yi Wei<sup>2</sup> · Siwei Liu<sup>2</sup> · Sirui 
 
 **Five images. A sparse frustum lattice. High-resolution 3D scenes.**
 
-![4K4World teaser: reconstruction details and benchmark comparisons](support/assets/teaser.png)
+![4K4World teaser: reconstruction details and benchmark comparisons](support/assets/teaser.webp)
 
 </div>
 
