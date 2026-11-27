@@ -112,20 +112,6 @@ python infer.py \
 
 `--pose-model` accepts `colmap`, `da3`, or `pi3x`. By default, COLMAP is tried first; if it fails or cannot register every input image, DA3 estimates cameras for all images instead. The actual estimator is recorded in `scene.json` and `inference.json`. Explicitly selecting DA3 or PI3X uses that estimator directly. `--depth-model` accepts `unimatch`, `da3`, or `pi3x`. `--base` is optional and may be an absolute path or filename. Without it, the trajectory-middle view is selected from the estimated camera optical-axis yaw.
 
-For both posed and unposed inputs, camera translations are normalized before depth inference to a mean orbit radius of **4.5**, estimated from the context cameras' optical axes. Normalization is skipped when the fitted radius divided by the yaw-ordered context trajectory length exceeds **4**, or the trajectory length is zero (within a tolerance of `1e-8`). Intrinsics and rotations are unchanged, and input files are never modified. The applied translation multiplier is recorded in `inference.json`. Set `dataset.args.pose_orbit_radius` to `null` in the configuration to retain the original pose scale. Degenerate camera rigs without a well-constrained orbit center retain their original scale.
-
-To reconstruct at 2K only, use `configs/2k.json` with zero error-refinement iterations:
-
-```bash
-python infer.py \
-  --config configs/2k.json \
-  --input /path/to/images \
-  --output outputs/example_2k \
-  --iterations 0
-```
-
-This configuration ends at the 2K Gaussian head and loads only the 960P and 2K models. In default `resize` mode, outputs retain the original aspect ratio with a longest side of 1920; `crop` mode renders at 1920×1024. Add `--input-mode posed` for a prepared scene. The 2K configuration currently supports `--iterations 0`.
-
 ### Inference arguments
 
 | Argument | Default | Meaning |
