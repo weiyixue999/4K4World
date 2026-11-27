@@ -8,11 +8,12 @@
 [![Project Page](https://img.shields.io/badge/Project-Page-2563EB)](https://weiyixue999.github.io/4K4World.github.io/)
 [![Weights](https://img.shields.io/badge/Hugging_Face-Weights-FFD21E)](https://huggingface.co/WEIYIXUE/4K4World)
 
-Weiyi Xue · Jialiang Chen · Jiahao Lu · Yuanhao Su · Siqi Li · Yuluo Liu · Yiheng Zhang<br>
-Wenhao Hong · Yi Wei · Siwei Liu · Sirui Han · Haiping Wang · Yuan Liu
+Weiyi Xue<sup>1</sup> · Jialiang Chen<sup>1</sup> · Jiahao Lu<sup>1</sup> · Yuanhao Su<sup>1</sup> · Siqi Li<sup>1</sup> · Yuluo Liu<sup>1</sup> · Yiheng Zhang<sup>1</sup><br>
+Wenhao Hong<sup>2</sup> · Yi Wei<sup>2</sup> · Siwei Liu<sup>2</sup> · Sirui Han<sup>1</sup> · Haiping Wang<sup>1,†</sup> · Yuan Liu<sup>1,†</sup>
 
-The Hong Kong University of Science and Technology<br>
-2012 Laboratories, Huawei Technologies Co., Ltd.
+<sup>1</sup> The Hong Kong University of Science and Technology<br>
+<sup>2</sup> 2012 Laboratories, Huawei Technologies Co., Ltd.<br>
+<sup>†</sup> Faculty advisors: Haiping Wang and Yuan Liu.
 
 **Five images. A sparse frustum lattice. High-resolution 3D scenes.**
 
