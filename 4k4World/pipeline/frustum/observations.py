@@ -1,30 +1,6 @@
-"""构建 frustum voxel 的 raw image-feature observations。
+"""Sample native image feature maps at retained depth-point source pixels.
 
-主数据流::
-
-    depth points 或 sparse coords
-      -> frustum voxel coords
-      -> image feature map
-      -> source-pixel sampling 或 voxel-center projection
-      -> raw observations: coords + owner/rank + per-observation feature
-
-坐标约定：
-
-* sparse coordinate 顺序固定为 ``[batch, plane, h, w]``；
-* 三维点使用右乘列向量语义实现的齐次变换，pose 均为 camera-to-world；
-* intrinsic 固定为 ``[fx, fy, cx, cy]``；
-* ``plane_h/w``、``image_h/w``、``backbone input h/w`` 是三套独立尺寸；
-* ``grid_sample`` 坐标最终转换到 ``[-1,1]``，且使用 ``align_corners=False``。
-
-``FrustumDinoFeatureBackend``、``FrustumMobileNetFeatureBackend`` 和
-``HighResolutionFeatureBackend`` 只负责 ``image -> feature map``。
-``DepthPointVoxelFeatureSampler`` 从 depth point 的 source pixel 采样，
-``SourcePointFeatureSampler`` 复用同一批 retained point 的来源坐标采样额外
-高分辨率 feature，
-``VoxelCenterFeatureProjector`` 则直接把已有 sparse voxel 投影到 feature
-map；两者统一返回 raw observation。multi-view fusion、CNN-DINO gate、
-average 等聚合都在 pipeline 中显式执行。
-"""
+Observations retain source-view indices, sampling coordinates and voxel ownership."""
 
 from contextlib import contextmanager
 from types import SimpleNamespace
@@ -34,27 +10,14 @@ from ...representations.frustumgs.voxel_geometry import build_planes_depth, poin
 
 
 def source_grid_from_depth_pixels(pixel_x, pixel_y, depth_h, depth_w):
-    """把 depth 像素中心转换为 ``align_corners=False`` 的归一化坐标。"""
+    """Map depth-pixel centers to normalized align_corners=False coordinates."""
     grid_x = (pixel_x.float() + 0.5) / float(depth_w) * 2.0 - 1.0
     grid_y = (pixel_y.float() + 0.5) / float(depth_h) * 2.0 - 1.0
     return torch.stack([grid_x, grid_y], dim=-1)
 
 
 def sample_native_feature_maps(feature_maps, source_view, source_grid):
-    """从一组 native-resolution feature map 采样 source-point 特征。
-
-    每张 feature map 可以具有不同的空间分辨率，但 view 数必须相同。
-    ``source_grid`` 使用图像归一化坐标，因此同一坐标可以直接用于所有尺度，
-    不需要先把 feature map resize 到统一大小。
-
-    Args:
-        feature_maps: 一张 ``[V,C,H,W]`` map，或多张不同尺寸的 map。
-        source_view: ``[T]``，每个 observation 在当前 map batch 中的 view id。
-        source_grid: ``[T,2]``，范围为 ``[-1,1]`` 的 ``[x,y]`` 坐标。
-
-    Returns:
-        ``[T,sum(C_i)]``，按输入 map 顺序拼接各尺度采样结果。
-    """
+    """Sample source-point descriptors from native-resolution feature maps."""
     maps = list(feature_maps) if isinstance(feature_maps, (tuple, list)) else [feature_maps]
     if not maps or any((not torch.is_tensor(value) or value.ndim != 4 for value in maps)):
         raise RuntimeError("feature_maps must contain [V,C,H,W] tensor(s)")
@@ -93,12 +56,7 @@ def sample_native_feature_maps(feature_maps, source_view, source_grid):
 
 
 def filter_observations_by_voxel_mask(observations, keep_voxel):
-    """删除 voxel 及其全部 point observations，并重编号 point owner。
-
-    ``coords`` 是逐 voxel 的 ``[N,4]``；其余 tensor 字段是逐 point 的
-    ``[T,...]``，其中 ``owner[t]`` 指向 ``coords`` 的行号。过滤保持原有
-    顺序，因此保留 voxel 内的 ``rank`` 无需重新计算。
-    """
+    """Filter voxel rows and point observations, then remap point ownership."""
     keep_voxel = keep_voxel.to(device=observations.coords.device, dtype=torch.bool).reshape(-1)
     voxel_count = int(observations.voxel_count)
     if keep_voxel.shape != (voxel_count,):
@@ -137,92 +95,7 @@ def filter_observations_by_voxel_mask(observations, keep_voxel):
 
 
 class DepthPointVoxelFeatureSampler:
-    """方式二：从 depth point 的 source pixel 直接采样 image feature。
-
-    总体数据流如下::
-
-        pcd / mask / RGB images
-            -> 根据 mask 取出有效点
-            -> points_to_voxels 得到每个点的 [depth_plane, row, col]
-            -> 每个 voxel 最多保留 30 个点
-            -> MobileNet/DINO 提取二维特征并可选 NAF 上采样
-            -> 按点对应的 depth 像素位置双线性采样 raw feature
-            -> 返回 coords、owner、rank 和 observation features
-
-    主要输入:
-        pcd:
-            ``[B,V,Hd,Wd,3]``，dataset 根据 depth/pose/K 已经反投影并对齐到
-            base camera 坐标系的点云。
-        frustum_mask:
-            ``[B,V,Hd,Wd,1]``，有效 depth 且位于 base frustum 内的点。
-        pcd_conf:
-            ``[B,V,Hd,Wd,1]``，点置信度；只用于过滤，不参与 feature 加权。
-        images:
-            ``[B,V,3,Hi,Wi]``，RGB 图像，取值范围通常为 ``[0,1]``。
-        c2ws:
-            ``[B,V,4,4]``，每个 view 的 camera-to-world pose，已对齐到 base。
-        plane_intrinsics:
-            ``[B,4]``，base frustum plane 分辨率下的 ``[fx,fy,cx,cy]``。
-        ref_view_indices:
-            ``[B]``，base view 在当前 view 序列中的 index。
-        feature_view_indices:
-            ``[B,Vf]`` 或 ``None``，本次用于构建 voxel/feature 的 view id。
-
-    主要输出:
-        ``SimpleNamespace``，不经过任何 multi-view/average/gated fusion。
-
-        coords:
-            ``[M,4]``，sparse voxel 坐标，列为
-            ``[batch_idx, plane_idx, row_idx, col_idx]``。
-        cnn_features:
-            ``[T,Ccnn]``，每个 retained depth-point observation 在 source pixel
-            采样得到的 CNN/MobileNet raw feature。
-        dino_features:
-            ``[T,Cdino]`` 或 ``None``，每个 retained observation 的 DINO raw
-            feature。
-        extra_features:
-            ``[T,Cextra]`` 或 ``None``，Plücker ray / intrinsic encoding 等几何
-            附加特征。
-        owner:
-            ``[T]``，第 ``t`` 个 observation 属于 ``coords[owner[t]]``。
-        rank:
-            ``[T]``，第 ``t`` 个 observation 在所属 voxel 内的 slot id，
-            用于 pipeline 后续构造 ``[M,P,C]`` padded tensor。
-        source_rgb / view_dir:
-            ``[T,3]`` / ``[T,3]``，每个 retained depth point 的 source RGB
-            和 base 坐标系单位观察方向。它们始终返回，供 point-query
-            Gaussian head 使用。
-        point_ndc_offset / normalized_plane_depth / confidence:
-            ``[T,3]`` / ``[T,1]`` / ``[T,1]``。分别是每个 observation 在
-            所属frustum voxel内的``[delta_plane,delta_row,delta_col]``局部
-            NDC偏移、位于整个 plane 序列中的归一化连续深度，以及原始
-            confidence。这里只负责严格对齐并返回，不执行位置编码或聚合。
-        source_batch / source_view / source_grid:
-            ``[T]`` / ``[T]`` / ``[T,2]``。记录每个 retained point 来自当前
-            batch 的哪张 source image，以及其 ``[-1,1]`` 归一化像素中心。
-            后续高分辨率分支直接复用它们，不再执行 voxelization 或重新筛点。
-        voxel_count:
-            ``int``，等于 ``M``。
-        max_points_per_voxel:
-            ``int``，等于 ``P``。
-
-    边界:
-        本类只做 voxelization 和 raw feature sampling；不构造最终 SparseTensor，
-        不调用 multi-view fusion，不做 CNN-DINO gate，也不进入 encoder/decoder。
-
-    这里特意采用“先确定 voxel 并截断点数，再提取点特征”的顺序。如果先给
-    ``V * Hd * Wd`` 个深度点都生成 46 维特征，会产生很大的显存开销；而
-    encoder 实际只需要每个 voxel 最多 ``max_points_per_voxel`` 个点。
-
-    主要符号:
-        B: batch size。
-        V: 当前场景使用的视图数。
-        Hd/Wd: depth map 高宽。
-        Hi/Wi: RGB image 高宽。
-        M: 非空 voxel 数。
-        P: 每个 voxel 最多保留的点数，默认 30。
-        C: 最终 point feature 维度，默认配置下为 40 + 6 = 46。
-    """
+    """Voxelize depth points and sample their original source-image features."""
 
     def __init__(
         self,
@@ -233,11 +106,7 @@ class DepthPointVoxelFeatureSampler:
         use_plucker_ray=None,
         fusion_model_name=None,
     ):
-        """保存 pipeline 共享模块及聚合上限。
-
-        ``pipeline`` 提供 MobileNet/NAF feature extractor、视锥尺寸和 depth
-        plane 参数。Sampler 自身没有需要优化的参数，因此不继承 ``nn.Module``。
-        """
+        """Store shared pipeline modules and the per-voxel point limit."""
         self.pipeline = pipeline
         self.max_points_per_voxel = int(max_points_per_voxel)
         self.point_conf_threshold = float(point_conf_threshold)
@@ -261,36 +130,7 @@ class DepthPointVoxelFeatureSampler:
         image_intrinsics,
         multiview_feature_maps=None,
     ):
-        """处理一个 batch，并返回 pipeline 后续融合所需的 raw observations。
-
-        Args:
-            pcd: ``[B,V,Hd,Wd,3]``，已经对齐到 base camera 世界坐标系且
-                完成 scene scale 的点云。
-            frustum_mask: ``[B,V,Hd,Wd,1]``，同时满足原始 depth 有效、
-                depth > 0、点位于 base image 视锥内。
-            pcd_conf: ``[B,V,Hd,Wd,1]``，点置信度。DL3DV 使用 Pi3X
-                预测置信度，当前没有置信度文件的数据集默认全部给 1。
-            images: ``[B,V,3,Hi,Wi]``，范围为 [0,1] 的 RGB images。
-            c2ws: ``[B,V,4,4]``，相机到 base/world 坐标系的变换。
-            plane_intrinsics: ``[B,4]``，base image 在半分辨率 voxel plane
-                上的 ``[fx,fy,cx,cy]``。
-            ref_view_indices: ``[B]``，每个 sample 的 base view 下标。
-            feature_view_indices: ``[B,K]``，pipeline 统一决定本次用于构建
-                voxel/feature 的 view，正式 V2 路径必须提供。
-            image_intrinsics: ``[B,V,4]``，dataset 输出的 image-resolution
-                pixel intrinsic，正式 V2 路径必须提供。
-
-        Returns:
-            ``SimpleNamespace``：
-            ``coords`` 为 ``[sum(M_b),4]``，列依次为
-            ``[batch, depth_plane, row, col]``；
-            ``cnn_features/dino_features/extra_features`` 为每个 retained
-            point observation 的 raw feature；
-            ``owner/rank`` 描述每个 observation 属于哪个 sparse voxel。
-
-        每个 sample 的图片分辨率和视锥内参可能不同，所以几何计算按 sample
-        独立完成，最后再通过 batch coordinate 合并成一个 SparseTensor。
-        """
+        """Build row-aligned point observations for subsequent feature fusion."""
         if voxel_coords is not None:
             raise RuntimeError(
                 "DepthPointVoxelFeatureSampler consumes depth points, not voxel_coords"
@@ -427,18 +267,7 @@ class DepthPointVoxelFeatureSampler:
     def _aggregate_scene(
         self, pcd, mask, conf, images, c2ws, plane_intrinsic, multiview_feature_maps=None
     ):
-        """采样一个场景的 raw point observations。
-
-        输入已经去掉 batch 维：
-            pcd: ``[V,Hd,Wd,3]``。
-            mask/conf: ``[V,Hd,Wd,1]``。
-            images: ``[V,3,Hi,Wi]``。
-
-        本方法负责三个阶段：
-            1. 根据 frustum mask 压紧有效点；
-            2. 点到视锥 voxel 的离散映射；
-            3. 每 voxel 最多保留 P 个点并提取 raw point feature。
-        """
+        """Sample one scene of aligned depth points and source-image features."""
         view_count, depth_h, depth_w = pcd.shape[:3]
         confidence_map = conf[..., 0]
         confidence_valid = torch.isfinite(confidence_map) & (
@@ -578,19 +407,7 @@ class DepthPointVoxelFeatureSampler:
         force_cnn_only=False,
         return_parts=True,
     ):
-        """为保留下来的点采样其“来源图像”上的二维 feature。
-
-        这里不需要把三维点重新投影到所有相机。每个 pcd 点本来就是由某个
-        depth 像素反投影得到的，``linear_indices`` 保存了它原始的
-        ``(view, y_depth, x_depth)``。由于 RGB 与 depth 共享归一化内参，
-        depth 像素的归一化坐标可以直接用于 RGB feature map 的采样，即使
-        ``Hd/Wd != Hi/Wi`` 也成立。
-
-        返回特征的默认组成：
-            MobileNet ``features.6``: 40 维；
-            可选 DINO patch feature: 384/1024 维，与 CNN 做 gated fusion；
-            source camera Plücker ray: 6 维。
-        """
+        """Sample each retained point at its source pixel; no 3D reprojection is needed."""
         pipeline = self.pipeline
         backend = pipeline.cnn_feature_backend
         point_views, pixel_x, pixel_y = self._decode_linear_indices(
@@ -780,11 +597,7 @@ class DepthPointVoxelFeatureSampler:
         return rgb_features.reshape(rgb_features.shape[0], 3, -1).mean(dim=-1)
 
     def _voxel_args(self):
-        """整理 points_to_voxels/build_planes_depth 所需的参数对象。
-
-        plane_h/w 是 base image 的二分之一；depth plane 的生成参数与
-        ``representations.frustumgs.voxel_geometry`` 保持完全一致。
-        """
+        """Collect frustum dimensions and depth-plane parameters for voxelization."""
         pipeline = self.pipeline
         return SimpleNamespace(
             plane_h=int(pipeline.plane_h),
@@ -800,11 +613,7 @@ class DepthPointVoxelFeatureSampler:
         )
 
     def _normalized_k(self, intrinsic, device):
-        """把 plane 像素内参 ``[fx,fy,cx,cy]`` 转成归一化 3x3 K。
-
-        ``points_to_voxels`` 内部会再乘 ``plane_w/plane_h`` 恢复像素内参。
-        这样不同 scene 即使分辨率不同，也可以使用各自的归一化相机模型。
-        """
+        """Convert plane pixel intrinsics into a normalized 3x3 camera matrix."""
         k = torch.eye(3, dtype=torch.float32, device=device)
         k[0, 0] = intrinsic[0] / float(self.pipeline.plane_w)
         k[1, 1] = intrinsic[1] / float(self.pipeline.plane_h)
@@ -813,20 +622,7 @@ class DepthPointVoxelFeatureSampler:
         return k
 
     def _cap_points_per_voxel(self, coords):
-        """对重复 voxel 坐标分组，并限制每组最多 P 个点。
-
-        Args:
-            coords: ``[N,3]``，一行对应一个点，列为 ``[plane,row,col]``。
-
-        Returns:
-            unique_coords: ``[M,3]``，每个非空 voxel 一行。
-            kept_owner: ``[N_keep]``，每个保留点属于第几个 unique voxel。
-            kept_rank: ``[N_keep]``，保留点在其 voxel 内的槽位 0..P-1。
-            selected: ``[N_keep]``，保留点在输入 coords 中的原始行下标。
-
-        为避免昂贵的三列逐行比较，先把三维坐标无冲突地编码成一维整数：
-        ``code = (plane * H + row) * W + col``，再排序和分组。
-        """
+        """Group [plane,row,col] coordinates and retain at most P points per voxel."""
         args = self._voxel_args()
         code = (coords[:, 0].long() * args.plane_h + coords[:, 1].long()) * args.plane_w + coords[
             :, 2
@@ -850,21 +646,7 @@ class DepthPointVoxelFeatureSampler:
 
 
 class SourcePointFeatureSampler:
-    """复用 retained depth point 的来源像素，采样高分辨率二维特征。
-
-    本类不读取点云、不执行 voxelization，也不重新限制每个 voxel 的点数。
-    point 的行顺序、voxel owner、confidence 和 source pixel 全部来自第一次
-    ``DepthPointVoxelFeatureSampler`` 返回的 observation，因此高低分辨率分支
-    能严格按 observation 行对齐。
-
-    两个 image feature source 保持独立：
-
-    * ``local_backend`` 提取两层全分辨率小 CNN 的 packed local feature；
-    * ``context_backend`` 提取 high-resolution MobileNet native feature maps。
-
-    本类只返回两组 raw point feature，不做 144→192 learned fusion，也不在
-    voxel 内做 mean；这两项学习和聚合操作继续由 pipeline/model 显式负责。
-    """
+    """Sample high-resolution features using retained point pixels and ownership."""
 
     def __init__(self, *, local_backend, context_backend):
         if local_backend is None or context_backend is None:
@@ -879,7 +661,7 @@ class SourcePointFeatureSampler:
         self.context_backend = context_backend
 
     def __call__(self, *, images, observations):
-        """返回与 ``observations.owner`` 逐行对齐的 high-res raw feature。"""
+        """Build row-aligned point observations for subsequent feature fusion."""
         if images.ndim != 5 or images.shape[2] != 3:
             raise RuntimeError(
                 f"high-resolution images must be [B,V,3,H,W], got {tuple(images.shape)}"
@@ -935,7 +717,7 @@ class SourcePointFeatureSampler:
 
     @staticmethod
     def _sample_backend(images, source_batch, source_view, source_grid, backend):
-        """按 batch/view chunk 前向一个 backend，并立即采样所需 point。"""
+        """Encode batch/view chunks and immediately sample the requested points."""
         point_count = int(source_batch.numel())
         result = None
         filled = torch.zeros(point_count, dtype=torch.bool, device=images.device)
@@ -972,11 +754,7 @@ class SourcePointFeatureSampler:
 
 
 class _FrustumImageFeatureBackend:
-    """冻结的图像编码器适配器，保持 feature map 的原生分辨率。
-
-    DINO 的输入向下取整到 patch 网格；MobileNet 直接使用当前图像。
-    点采样统一使用图像归一化坐标，不放大 feature map。
-    """
+    """Adapt frozen image encoders without resizing their output feature maps."""
 
     def __init__(
         self,

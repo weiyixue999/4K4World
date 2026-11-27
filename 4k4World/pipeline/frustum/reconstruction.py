@@ -4,10 +4,7 @@ from types import SimpleNamespace
 import time
 import torch
 from gsplat import rasterization as gsplat_rasterization
-from ...models.gaussian_error_attributer import (
-    GaussianErrorAttributer,
-    GaussianErrorAttributer_bypixel2voxel,
-)
+from ...models.gaussian_error_attributer import GaussianErrorAttributer
 from ...models.cuda_attribution import CudaGaussianErrorAttributer
 from ...models.multiviewfusion import scatter_mean_by_owner
 from ...modules import sparse as sp
@@ -84,7 +81,6 @@ class ReconstructionPipeline:
         pointfusion_max_points_per_voxel=10,
         point_conf_threshold=0.0,
         use_multiview_feature=True,
-        error_attribution_mode="gaussian",
         error_attribution_backend="cuda",
         error_attribution_cnn_batch=1,
         error_attribution_fallback=True,
@@ -116,20 +112,9 @@ class ReconstructionPipeline:
         self.pointfusion_max_points_per_voxel = int(pointfusion_max_points_per_voxel)
         self.point_conf_threshold = float(point_conf_threshold)
         self.use_multiview_feature = bool(use_multiview_feature)
-        self.error_attribution_mode = str(error_attribution_mode).lower()
         self.error_attribution_backend = str(error_attribution_backend).lower()
-        attributer_types = {
-            "gaussian": GaussianErrorAttributer,
-            "pixel2voxel": GaussianErrorAttributer_bypixel2voxel,
-        }
-        if self.error_attribution_mode not in attributer_types:
-            raise ValueError(
-                f"error_attribution_mode must be 'gaussian' or 'pixel2voxel', got {error_attribution_mode!r}"
-            )
         if self.error_attribution_backend not in {"autograd", "cuda"}:
             raise ValueError("error_attribution_backend must be 'autograd' or 'cuda'")
-        if self.error_attribution_backend == "cuda" and self.error_attribution_mode != "gaussian":
-            raise ValueError("CUDA attribution supports error_attribution_mode='gaussian' only")
         self.render_scales_are_ndc = bool(render_scales_are_ndc)
         self.plane_h = self.plane_w = None
         self.image_h = self.image_w = None
@@ -208,7 +193,7 @@ class ReconstructionPipeline:
                 fallback_to_autograd=error_attribution_fallback,
             )
         else:
-            self.error_attributer = attributer_types[self.error_attribution_mode](
+            self.error_attributer = GaussianErrorAttributer(
                 self.models["cnn_feature"], output_dtype="float16"
             )
 
@@ -401,7 +386,6 @@ class ReconstructionPipeline:
         self,
         batch,
         raw,
-        observations,
         initialization,
         plane_intrinsics,
         *,
@@ -409,7 +393,7 @@ class ReconstructionPipeline:
         intrinsic_key,
         mask_key,
     ):
-        """按配置把全部 context 误差转换为逐 voxel feature。"""
+        """Attribute all context residuals to row-aligned voxel features."""
         images = batch[image_key]
         batch_size, context_count = images.shape[:2]
         context_c2w = self.camera_utils.view_poses_as_tensor(
@@ -433,26 +417,6 @@ class ReconstructionPipeline:
             )
             base_idx = int(ref_indices[batch_idx, 0])
             frustum_w2c = torch.linalg.inv(context_c2w[batch_idx, base_idx])
-            attributer_args = {}
-            if self.error_attribution_mode == "pixel2voxel":
-                point_rows = observations.source_batch == batch_idx
-                global_owner = observations.owner[point_rows].long()
-                old_to_local = torch.full(
-                    (raw.feats.shape[0],), -1, dtype=torch.long, device=raw.feats.device
-                )
-                old_to_local[scene_voxel_rows] = torch.arange(
-                    scene_voxel_rows.numel(), device=raw.feats.device
-                )
-                local_owner = old_to_local[global_owner]
-                if local_owner.numel() == 0 or bool((local_owner < 0).any()):
-                    raise RuntimeError("point observations are not aligned with their scene voxels")
-                attributer_args["observations"] = SimpleNamespace(
-                    source_view=observations.source_view[point_rows],
-                    source_grid=observations.source_grid[point_rows],
-                    owner=local_owner,
-                    confidence=observations.confidence[point_rows],
-                    voxel_count=int(scene_voxel_rows.numel()),
-                )
             attributed.append(
                 self.error_attributer(
                     self.fg_model,
@@ -462,7 +426,6 @@ class ReconstructionPipeline:
                     intrinsics=context_intrinsics[batch_idx],
                     gt_context=images[batch_idx],
                     masks=None if context_masks is None else context_masks[batch_idx],
-                    **attributer_args,
                 )
             )
         result = torch.cat(attributed, dim=0).detach()
@@ -648,7 +611,6 @@ class ReconstructionPipeline:
                 error = self._attribute_context_error(
                     batch,
                     raw,
-                    backbone.observations,
                     backbone.initialization,
                     backbone.plane_intrinsics,
                     image_key=self._CONTEXT_IMAGE_KEY,

@@ -1,4 +1,4 @@
-"""使用逐 voxel 渲染误差条件细化 Network-A decoder feature。"""
+"""Refine pre-head voxel features using attributed rendering residuals."""
 
 from typing import Literal
 import torch
@@ -15,14 +15,8 @@ from ..sparse_backbone.sparse_unet import (
 
 
 class GaussianErrorVoxelRefiner(nn.Module):
-    """融合误差 feature，并执行一次 2x down/up sparse 3D U-Net。
-
-    ``network_a_features`` 是 Gaussian head 前的 ``SparseTensor [N,192]``；
-    ``error_features`` 是逐行对齐的归因 feature ``[N,205]``。误差先编码为
-    192维，再与 Network-A feature 拼接并投影回192维，随后由浅层 Sparse3D
-    U-Net 预测 feature residual。输出坐标与行顺序保持不变，可直接送入独立
-    Gaussian head。零初始化残差头使模型初始化时严格复现 Network A feature。
-    """
+    """Encode errors [N,205], fuse with pre-head features [N,192], and predict
+    feature residuals with a one-level sparse U-Net. Coordinates remain unchanged."""
 
     ddp_broadcast_buffers = False
 
@@ -119,7 +113,7 @@ class GaussianErrorVoxelRefiner(nn.Module):
 
     @staticmethod
     def _fresh_conv_cache(tensor):
-        """复用稀疏几何映射，但隔离 flex_gemm 卷积邻域缓存。"""
+        """Reuse sparse geometry while isolating convolution-neighborhood caches."""
         fresh = sp.SparseTensor(tensor.feats, tensor.coords)
         fresh._scale = tensor._scale
         fresh._spatial_cache = {

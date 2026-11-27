@@ -5,23 +5,10 @@ import torch.nn.functional as F
 
 
 class CameraUtils:
-    """统一整理视锥平面与渲染图像所使用的相机参数。
-
-    内参统一使用 ``[fx, fy, cx, cy]`` 格式；位姿统一使用 camera-to-world
-    的 4×4 矩阵。该类只处理 shape、广播和分辨率缩放，不修改相机坐标系。
-    """
+    """Camera geometry with pixel intrinsics [fx,fy,cx,cy] and 4x4 c2w poses."""
 
     def __init__(self, *, plane_w=None, plane_h=None, image_w=None, image_h=None):
-        """记录 plane 和 image 的分辨率。
-
-        Args:
-            plane_w: frustum voxel plane 的宽度，也是 plane intrinsic 所在宽度。
-            plane_h: frustum voxel plane 的高度，也是 plane intrinsic 所在高度。
-            image_w: 输入图像及渲染目标图像的宽度。
-            image_h: 输入图像及渲染目标图像的高度。
-
-        这些分辨率用于把 plane intrinsic 等比例缩放为 image intrinsic。
-        """
+        """Store frustum-plane and rendering-image dimensions."""
         self.plane_w = None
         self.plane_h = None
         self.image_w = None
@@ -48,19 +35,7 @@ class CameraUtils:
                 raise ValueError(f"{name} must be positive, got {getattr(self, name)}")
 
     def intrinsics_as_tensor(self, intrinsic, batch_size, device=None):
-        """把 batch 级相机内参统一整理为 ``[B, 4]`` float32 tensor。
-
-        Args:
-            intrinsic: 内参，支持 ``[4]``、``[1,4]``、``[B,4]``，以及长度
-                为 ``B*4`` 的一维数据。每行格式为 ``[fx, fy, cx, cy]``。
-            batch_size: batch 数量 B。
-            device: 输出 tensor 所在设备。
-
-        Returns:
-            定义在 frustum plane 分辨率上的 ``[B,4]`` 内参。
-
-        单套 ``[4]`` 或 ``[1,4]`` 内参会广播给整个 batch。
-        """
+        """Normalize scene intrinsics into a float32 tensor [B,4]."""
         if intrinsic is None:
             raise RuntimeError("frustum intrinsic is required")
         out = (
@@ -99,23 +74,7 @@ class CameraUtils:
         image_intrinsic=None,
         frustum_intrinsics=None,
     ):
-        """得到每个 batch、每个 view 在图像分辨率上的内参。
-
-        默认将 plane intrinsic 从 ``plane_w×plane_h`` 缩放到
-        ``image_w×image_h``，并广播成 ``[B,V,4]``。如果传入
-        ``image_intrinsic``，则优先使用显式的图像内参。
-
-        Args:
-            frustum_intrinsic: plane 内参，支持 ``intrinsics_as_tensor`` 的输入。
-            batch_size: batch 数量 B。
-            view_count: 每个样本的视角数量 V。
-            device: 输出 tensor 所在设备。
-            image_intrinsic: 可选的显式图像内参，可按 batch/view 提供。
-            frustum_intrinsics: 可选的已整理 ``[B,4]`` plane 内参，避免重复转换。
-
-        Returns:
-            图像分辨率上的内参，shape 为 ``[B,V,4]``。
-        """
+        """Resolve per-view image intrinsics, scaling frustum intrinsics if needed."""
         if None in (self.plane_w, self.plane_h, self.image_w, self.image_h):
             raise RuntimeError(
                 "CameraUtils spatial size is not configured; call configure_spatial_size() first"
@@ -148,18 +107,7 @@ class CameraUtils:
 
     @staticmethod
     def scale_intrinsics(intrinsics, *, src_w, src_h, dst_w, dst_h):
-        """在图像分辨率变化时缩放 pinhole 内参。
-
-        Args:
-            intrinsics: ``[B,4]``，每行为 ``[fx, fy, cx, cy]``。
-            src_w/src_h: 当前内参所对应的源图像宽高。
-            dst_w/dst_h: 目标图像宽高。
-
-        Returns:
-            缩放后的新 tensor；不会原地修改输入。
-
-        ``fx/cx`` 按宽度比例缩放，``fy/cy`` 按高度比例缩放。
-        """
+        """Scale horizontal and vertical pinhole intrinsics to a new image size."""
         out = intrinsics.clone()
         out[:, 0] *= float(dst_w) / float(src_w)
         out[:, 1] *= float(dst_h) / float(src_h)
@@ -169,21 +117,7 @@ class CameraUtils:
 
     @staticmethod
     def view_intrinsics_as_tensor(intrinsic, batch_size, view_count, device=None, default=None):
-        """把不同组织形式的 view 内参统一整理为 ``[B,V,4]``。
-
-        Args:
-            intrinsic: 支持 ``[4]``、``[B,4]``、``[V,4]``（仅 B=1）、
-                ``[B*V,4]`` 或 ``[B,V,4]``。
-            batch_size: batch 数量 B。
-            view_count: 每个样本的视角数量 V。
-            device: 输出 tensor 所在设备。
-            default: 当 intrinsic 为 None 时使用的 ``[B,4]`` 默认内参。
-
-        Returns:
-            float32 的 ``[B,V,4]`` view 内参。
-
-        一套内参会广播到所有 batch/view；``[B,4]`` 会沿 view 维广播。
-        """
+        """Broadcast scene or per-view intrinsics to [B,V,4]."""
         if intrinsic is None:
             if default is None:
                 raise RuntimeError("image intrinsic is required when no default is provided")
@@ -227,22 +161,7 @@ class CameraUtils:
 
     @staticmethod
     def view_poses_as_tensor(c2w, batch_size, view_count, device=None):
-        """把 camera-to-world 位姿统一整理为 ``[B,V,4,4]``。
-
-        Args:
-            c2w: 支持单个 ``[4,4]``、按 batch 的 ``[B,4,4]``、按 view
-                的 ``[V,4,4]``（仅 B=1）、展平的 ``[B*V,4,4]``，或完整
-                的 ``[B,V,4,4]``。
-            batch_size: batch 数量 B。
-            view_count: 每个样本的视角数量 V。
-            device: 输出 tensor 所在设备。
-
-        Returns:
-            float32 的 ``[B,V,4,4]`` camera-to-world 位姿。
-
-        当 c2w 为 None 时，返回广播后的单位矩阵，表示相机与 frustum
-        坐标系重合。该函数不会在 c2w 和 w2c 之间做求逆转换。
-        """
+        """Broadcast camera-to-world matrices to [B,V,4,4]."""
         if c2w is None:
             eye = torch.eye(4, dtype=torch.float32, device=device)
             return eye.view(1, 1, 4, 4).expand(batch_size, view_count, 4, 4)
@@ -282,7 +201,7 @@ class CameraUtils:
         transition_pitch_degrees=5.0,
         exit_pitch_degrees=-3.0,
     ):
-        """生成此前评测采用的三段式、首尾均为base相机的轨迹。"""
+        """Generate the three-stage spiral trajectory, starting and ending at the base."""
         dtype, device = c2ws.dtype, c2ws.device
         base = c2ws[int(base_index)]
         poses = torch.linalg.inv(base).unsqueeze(0) @ c2ws

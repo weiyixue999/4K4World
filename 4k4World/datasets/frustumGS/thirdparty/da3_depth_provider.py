@@ -1,9 +1,4 @@
-"""Depth Anything 3 在线深度接口。
-
-DA3 的代码、权重加载、相机协议转换和工作分辨率均封装在这里。
-Dataset 只传入 RGB、归一化内参和 OpenCV c2w，并接收统一的
-``[V,H,W]`` 深度与置信度。
-"""
+"""Pose-conditioned DA3 depth inference and camera-coordinate adaptation."""
 
 from __future__ import annotations
 
@@ -21,17 +16,7 @@ DEFAULT_CHECKPOINT = PROJECT_ROOT / "third_party" / "weights" / "da3" / "DA3-LAR
 
 
 class DA3DepthProvider:
-    """使用给定相机位姿运行 pose-conditioned DA3。
-
-    DA3 接收 OpenCV world-to-camera 外参。官方 API 会在
-    ``align_to_input_ext_scale=True`` 时把深度对齐到输入 pose 的尺度，
-    因而这里不会再次缩放 Dataset 的相机平移。
-
-    Dataset 已完成视野裁剪。默认工作长边为 630：1.875 比例的 RGB
-    在 DA3 内部缩放为 630×336，两边均能被 patch size 14 整除。
-    官方输入处理器同步缩放像素内参；此处将预测的深度/置信度恢复
-    到调用方 RGB 尺寸。不会改动 GT、磁盘 mask 或深度的数值尺度。
-    """
+    """Run DA3 with OpenCV world-to-camera poses and align depth to their scale."""
 
     def __init__(
         self,
@@ -87,7 +72,7 @@ class DA3DepthProvider:
         images: torch.Tensor,
         normalized_intrinsics: np.ndarray,
     ) -> tuple[torch.Tensor, np.ndarray]:
-        """保持 Dataset 的图像几何；DA3 的 resize 只发生在 provider 内部。"""
+        """Preserve dataset geometry; model-specific resizing stays inside the provider."""
         if images.ndim != 4 or images.shape[1] != 3:
             raise ValueError(f"images must be [V,3,H,W], got {tuple(images.shape)}")
         intrinsics = np.asarray(normalized_intrinsics, dtype=np.float32)

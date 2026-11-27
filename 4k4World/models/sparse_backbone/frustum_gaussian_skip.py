@@ -1,17 +1,4 @@
-"""Frustum Gaussian backbone with coordinate-aligned encoder/decoder skips.
-
-The legacy ``FrustumGaussianEncoder/Decoder`` has residual blocks inside
-each resolution but no feature path from encoder stages to decoder stages.
-This module adds three sparse U-Net skips without changing the latent,
-subdivision heads, Gaussian layout, or the existing encoder/decoder torso.
-
-Decoder subdivision can create a coordinate set that differs from the encoder
-input at the same scale.  Consequently a dense-style row-wise concatenation is
-incorrect.  Skips are joined by exact ``[batch, plane, row, col]`` coordinates;
-decoder-only voxels receive a zero skip.  Each skip projection is zero
-initialized, so loading a legacy checkpoint initially reproduces its output
-exactly and the new residual paths are learned gradually.
-"""
+"""Sparse encoder/decoder skips aligned by [batch, plane, row, col] coordinates."""
 
 from __future__ import annotations
 from typing import Any, Dict, List
@@ -52,7 +39,7 @@ class FrustumGaussianSkipEncoder(FrustumGaussianEncoder):
 
 
 class FrustumGaussianSkipDecoder(FrustumGaussianDecoder):
-    """Legacy decoder with three zero-initialized, coordinate-aligned skips."""
+    """Gaussian decoder with three coordinate-aligned encoder skips."""
 
     def __init__(
         self,
@@ -107,22 +94,6 @@ class FrustumGaussianSkipDecoder(FrustumGaussianDecoder):
         if use_fp16:
             self.skip_projections.apply(convert_module_to_f16)
 
-    def load_state_dict(self, state_dict, strict=True):
-        """Allow legacy decoder checkpoints that predate skip projections.
-
-        The only acceptable missing parameters are the new zero-initialized
-        skip layers.  Unexpected or other missing parameters still fail so a
-        genuinely incompatible checkpoint cannot be loaded silently.
-        """
-        result = super().load_state_dict(state_dict, strict=False)
-        bad_missing = [
-            key for key in result.missing_keys if not key.startswith("skip_projections.")
-        ]
-        if result.unexpected_keys or bad_missing:
-            raise RuntimeError(
-                f"Incompatible skip-connected decoder checkpoint: missing={bad_missing}, unexpected={result.unexpected_keys}"
-            )
-        return result
 
     def _chunked_normalized_output(
         self, h: sp.SparseTensor, chunk_size: int = 65536

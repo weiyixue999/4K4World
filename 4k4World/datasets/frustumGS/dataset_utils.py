@@ -6,13 +6,10 @@ depth, intrinsic, point-cloud, render-mask and scene-scale helpers.
 
 from __future__ import annotations
 
-from io import BytesIO
-
 import cv2
 import numpy as np
 import torch
 import torch.nn.functional as F
-from PIL import Image
 
 
 def normalize_spherical_pose_scale(frames, target_radius=4.5):
@@ -53,82 +50,6 @@ def pixel_intrinsic(normalized_intrinsic, height, width):
     return np.array(
         [fx * width, fy * height, cx * width, cy * height],
         dtype=np.float32,
-    )
-
-
-def target_image_size(image_path, max_image_side, rotate_clockwise=False):
-    """Return resized RGB size ``(H,W)`` with longest side bounded by config."""
-    source = BytesIO(image_path) if isinstance(image_path, bytes) else image_path
-    with Image.open(source) as image:
-        width, height = image.size
-    if rotate_clockwise:
-        width, height = height, width
-    scale = 1.0
-    if max_image_side > 0 and max(height, width) > max_image_side:
-        scale = max_image_side / float(max(height, width))
-    target_h = max(2, int(round(height * scale)))
-    target_w = max(2, int(round(width * scale)))
-    target_h -= target_h % 2
-    target_w -= target_w % 2
-    return target_h, target_w
-
-
-def load_resized_image(
-    path,
-    normalized_intrinsic,
-    target_h,
-    target_w,
-    rotate_clockwise=False,
-):
-    """Load RGB as ``[3,H,W]`` float tensor and return its pixel intrinsic."""
-    source = BytesIO(path) if isinstance(path, bytes) else path
-    image = Image.open(source).convert("RGB")
-    if rotate_clockwise:
-        image = image.transpose(Image.Transpose.ROTATE_270)
-    if image.size != (target_w, target_h):
-        image = image.resize((target_w, target_h), Image.Resampling.LANCZOS)
-    array = np.asarray(image, dtype=np.float32) / 255.0
-    tensor = torch.from_numpy(array).permute(2, 0, 1).contiguous()
-    return tensor, pixel_intrinsic(normalized_intrinsic, target_h, target_w)
-
-
-def adaptive_depth_size(depth_shape, image_h, image_w):
-    """Keep native depth size unless it exceeds current RGB size.
-
-    Depth is never enlarged. Its normalized intrinsic remains unchanged; callers
-    rebuild the pixel intrinsic from the returned ``(Hd,Wd)``.
-    """
-    if len(depth_shape) != 2:
-        raise RuntimeError(f"Depth must be HxW, got {tuple(depth_shape)}")
-    depth_h, depth_w = map(int, depth_shape)
-    image_h, image_w = int(image_h), int(image_w)
-    if min(depth_h, depth_w, image_h, image_w) <= 0:
-        raise RuntimeError(f"Invalid sizes: depth={depth_h}x{depth_w}, image={image_h}x{image_w}")
-    scale = min(1.0, image_h / depth_h, image_w / depth_w)
-    target_h = min(image_h, max(1, int(round(depth_h * scale))))
-    target_w = min(image_w, max(1, int(round(depth_w * scale))))
-    return target_h, target_w
-
-
-def resize_depth(depth, size):
-    """Resize metric depth with nearest sampling."""
-    tensor = torch.from_numpy(np.ascontiguousarray(depth)).view(1, 1, *depth.shape)
-    return (
-        F.interpolate(tensor, size=size, mode="nearest")
-        .view(*size)
-        .numpy()
-        .astype(np.float32, copy=False)
-    )
-
-
-def resize_confidence(confidence, size):
-    """Resize confidence map with bilinear sampling."""
-    tensor = torch.from_numpy(np.ascontiguousarray(confidence)).view(1, 1, *confidence.shape)
-    return (
-        F.interpolate(tensor, size=tuple(size), mode="bilinear", align_corners=False)
-        .view(*size)
-        .numpy()
-        .astype(np.float32, copy=False)
     )
 
 

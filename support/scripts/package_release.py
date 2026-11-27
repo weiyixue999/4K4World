@@ -46,7 +46,7 @@ def main():
                 ".zip",
             }:
                 continue
-            archive.write(path, Path("GEN3D_release") / relative)
+            archive.write(path, Path("4K4World") / relative)
     print(args.output, args.output.stat().st_size)
 
 

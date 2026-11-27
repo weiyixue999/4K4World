@@ -17,7 +17,7 @@ from .sparse_backbone.sparse_unet import (
 
 
 class HighResolutionGaussianHead(nn.Module):
-    """Trainable copy of Network A's final normalized Gaussian projection.
+    """Normalized Gaussian projection for resolution-lifted voxel features.
 
     The head stays independent from the decoder class.  One Gaussian uses
     14 base channels and 45 SH-3 channels.  ``out_channels`` therefore
@@ -54,7 +54,7 @@ class HighResolutionGaussianHead(nn.Module):
 
     @torch.no_grad()
     def _initialize_like_960p_decoder(self):
-        """零初始化Gaussian残差，仅保留各child独立的随机rotation。"""
+        """Zero Gaussian residuals while retaining independent rotation initialization."""
         heads = self.gaussians_per_voxel
         for head in range(heads):
             start = head * 14
@@ -65,43 +65,6 @@ class HighResolutionGaussianHead(nn.Module):
         self.output_layer.weight[sh_start:].zero_()
         self.output_layer.bias[sh_start:].zero_()
 
-    @torch.no_grad()
-    def initialize_from(self, source):
-        """从单高斯或同布局head复制参数，并正确展开多高斯通道。"""
-        output_layer = getattr(source, "output_layer", source)
-        source_out = int(output_layer.weight.shape[0])
-        if source_out == self.out_channels:
-            self.output_layer.load_state_dict(output_layer.state_dict(), strict=True)
-            return self
-        if source_out != 59:
-            raise ValueError(
-                "Multi-Gaussian initialization currently expects a 59-channel "
-                f"source head, got {source_out}"
-            )
-
-
-        source_weight = output_layer.weight.detach()
-        source_bias = output_layer.bias.detach()
-        target_weight = self.output_layer.weight
-        target_bias = self.output_layer.bias
-        heads = self.gaussians_per_voxel
-        for head in range(heads):
-            base_slice = slice(head * 14, (head + 1) * 14)
-            sh_slice = slice(heads * 14 + head * 45, heads * 14 + (head + 1) * 45)
-            target_weight[base_slice].copy_(source_weight[:14])
-            target_bias[base_slice].copy_(source_bias[:14])
-            target_weight[sh_slice].copy_(source_weight[14:59])
-            target_bias[sh_slice].copy_(source_bias[14:59])
-
-
-        for head in range(1, heads):
-            base_slice = slice(head * 14, (head + 1) * 14)
-            sh_slice = slice(heads * 14 + head * 45, heads * 14 + (head + 1) * 45)
-            for channel_slice in (base_slice, sh_slice):
-                target_weight[channel_slice].add_(
-                    torch.randn_like(target_weight[channel_slice]) * 1e-5
-                )
-        return self
 
     def _project(self, features):
         normalized = F.layer_norm(features, features.shape[-1:])

@@ -1,8 +1,4 @@
-"""融合已经对齐到同一个 point 的多来源图像特征。
-
-本文件中的模块只改变 feature channel，不改变 point 数量，也不执行
-point-to-voxel 聚合。所有输入的第 ``i`` 行必须描述同一个 observation。
-"""
+"""Channel fusion for image features aligned to the same source point."""
 
 import torch
 import torch.nn as nn
@@ -10,7 +6,7 @@ from torch.utils.checkpoint import checkpoint
 
 
 class ContextFeatureResidual(nn.Module):
-    """把同一 point 的上下文化描述符作为 residual 注入视觉特征。"""
+    """Inject a context descriptor as a residual into each point feature."""
 
     def __init__(
         self,
@@ -135,11 +131,7 @@ class CnnDinoConcatFusion(nn.Module):
 
 
 class HighResolutionPointFeatureFusion(nn.Module):
-    """把同一个高分辨率 point 的局部和上下文特征编码为 192 维。
-
-    ``local_features`` 与 ``context_features`` 的行严格对齐。模块不读取
-    ``owner/rank``，point-to-voxel 聚合由 ``multiviewfusion.py`` 负责。
-    """
+    """Encode row-aligned local and context point descriptors into 192 channels."""
 
     ddp_broadcast_buffers = False
 

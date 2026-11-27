@@ -1,8 +1,4 @@
-"""同一 voxel 内 point/view 特征的普通或加权均值，以及均值后的 MLP。
-
-不同 backbone 在同一个 point 上的 channel 融合位于
-``single_point_feature_fusion.py``；本文件只负责 point-to-voxel 聚合。
-"""
+"""Mean or confidence-weighted aggregation of point observations into voxels."""
 
 import torch
 import torch.nn as nn
@@ -10,17 +6,9 @@ import torch.utils.checkpoint
 
 
 def scatter_mean_by_owner(features, owner, voxel_count, weights=None):
-    """按 observation owner 计算每个 voxel 的（可加权）均值。
+    """Aggregate features [T,C] by voxel owner [T], with optional weights [T,1].
 
-    Args:
-        features: ``[T,C]``，逐 point/observation 特征。
-        owner: ``[T]``，每个 observation 对应的 voxel 行号。
-        voxel_count: 输出 voxel 数 ``M``。
-        weights: 可选 ``[T]`` 或 ``[T,1]`` 非负权重。
-
-    Returns:
-        ``(voxel_features, visible)``，形状分别为 ``[M,C]`` 和 ``[M]``。
-    """
+    Returns voxel features [N,C] and a visibility mask [N]."""
     if features.ndim != 2:
         raise RuntimeError(f"features must be [T,C], got {tuple(features.shape)}")
     owner = owner.to(device=features.device, dtype=torch.long).reshape(-1)

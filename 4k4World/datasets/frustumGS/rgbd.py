@@ -58,7 +58,7 @@ class FrustumDepth2Voxel4KDatasetBasic:
         include_4k=True,
         plane_downsample=1,
         center_crop_size=(512, 960),
-        image_mode="crop",
+        image_mode="resize",
         depth_long_side=960,
         pose_orbit_radius=4.5,
         scene_scale_ratio=10.0,

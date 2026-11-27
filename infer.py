@@ -155,7 +155,7 @@ def main():
     parser.add_argument("--config", type=Path, default=ROOT / "configs/4k.json")
     parser.add_argument("--input-mode", choices=["unposed", "posed"], default="unposed")
     parser.add_argument(
-        "--image-mode", choices=["crop", "resize"], default="crop",
+        "--image-mode", choices=["crop", "resize"], default="resize",
         help="crop: center-crop to 1.875:1; resize: stretch for reconstruction, render at the original aspect ratio",
     )
     parser.add_argument("--pose-model", choices=["colmap", "da3", "pi3x"], default="colmap")

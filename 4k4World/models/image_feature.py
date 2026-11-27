@@ -6,23 +6,10 @@ from torch.utils.checkpoint import checkpoint
 
 
 class MultiResolutionLocalFeatureExtractor(nn.Module):
-    """提取局部细节，并无损打包到指定的低分辨率网格。
+    """Extract native-resolution detail with two 3x3 convolutions, then pixel-unshuffle.
 
-    This is an independent image backbone, not a branch inside MobileNet.  It
-    keeps both 3x3 convolutions at the input image resolution, then applies a
-    lossless pixel-unshuffle so one low-resolution depth pixel receives the
-    four ordered high-resolution descriptors in its channel dimension.
-
-    Input:
-        ``images``: ``[V, input_channels, H, W]``.
-    Output:
-        ``[V, local_channels * downscale_factor**2,
-        H/downscale_factor, W/downscale_factor]``.
-
-    默认 ``factor=2`` 时输出64维2K特征；4K阶段复用同一组卷积权重，
-    在 forward 中传入 ``factor=4``，输出256维特征。pixel-unshuffle没有
-    可训练参数，也不会进行插值或空间平均。
-    """
+    Input: [V,3,H,W]. Output: [V,16*f*f,H/f,W/f].
+    The 2K and 4K stages share convolution weights, using f=2 and f=4."""
 
     ddp_broadcast_buffers = False
 

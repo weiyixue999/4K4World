@@ -277,7 +277,6 @@
     "refinement_iterations": 2,
     "feature_view_chunk_size": 1,
     "use_confidence_weight": false,
-    "error_attribution_mode": "gaussian",
     "error_attribution_backend": "cuda",
     "error_attribution_cnn_batch": 1,
     "error_attribution_fallback": true,

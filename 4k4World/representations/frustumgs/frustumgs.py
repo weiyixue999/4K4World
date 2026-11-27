@@ -1,7 +1,7 @@
 # Copyright (C) 2023, Inria
 # GRAPHDECO research group, https://team.inria.fr/graphdeco
 # All rights reserved.
-# Research/noncommercial terms: licenses/GaussianSplatting.txt.
+# Research/noncommercial terms: support/licenses/GaussianSplatting.txt.
 # Original contact: george.drettakis@inria.fr
 
 import torch
@@ -253,11 +253,7 @@ class FGModel(GaussianModel):
 
     @staticmethod
     def interp_plane_depth(s: torch.Tensor, planes_depth: torch.Tensor):
-        """
-        s: [N] 浮点索引
-        planes_depth: [1, num_plane]
-        return: [N] 插值后的深度
-        """
+        """Interpolate plane depths [1,S] at fractional indices [N]."""
         k = torch.floor(s).long()
         frac = s - k
         k1 = torch.clamp(k + 1, max=planes_depth.size(1) - 1)
@@ -567,7 +563,7 @@ class FG_Composer:
     def opacity_logits_from_raw(
         self, feats: torch.Tensor, *, num_heads: int = 1, channels_per_head: int = 14
     ) -> torch.Tensor:
-        """按 composer 布局解析 raw Gaussian，返回 ``[N,H]`` opacity logit。"""
+        """Parse composer-layout Gaussian opacity logits as [N,H]."""
         num_heads = int(num_heads)
         channels_per_head = int(channels_per_head)
         base_channels = num_heads * channels_per_head
@@ -589,7 +585,7 @@ class FG_Composer:
     def opacity_from_raw(
         self, feats: torch.Tensor, *, num_heads: int = 1, channels_per_head: int = 14
     ) -> torch.Tensor:
-        """将 decoder raw Gaussian 的 opacity 转成真实 ``[N,H]`` alpha。"""
+        """Activate raw Gaussian opacity logits into alpha [N,H]."""
         return torch.sigmoid(
             self.opacity_logits_from_raw(
                 feats, num_heads=num_heads, channels_per_head=channels_per_head
