@@ -1,5 +1,13 @@
 # 4K4World
 
+**4K4World: Photorealistic Feed-Forward 3D Gaussian Splatting at 4K Resolution**
+
+[Paper](https://github.com/weiyixue999/4K4World.github.io/blob/main/4K4World.pdf) · [Project Page](https://weiyixue999.github.io/4K4World.github.io/) · [Model Weights](https://huggingface.co/WEIYIXUE/4K4World)
+
+Weiyi Xue, Jialiang Chen, Jiahao Lu, Yuanhao Su, Siqi Li, Yuluo Liu, Yiheng Zhang, Wenhao Hong, Yi Wei, Siwei Liu, Sirui Han, Haiping Wang, and Yuan Liu.
+
+The Hong Kong University of Science and Technology; 2012 Laboratories, Huawei Technologies Co., Ltd.
+
 ## TODO
 
 - [ ] Support substantially wider fields of view, e.g., up to 180°.
