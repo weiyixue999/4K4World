@@ -1,6 +1,11 @@
 <div align="center">
 
-# 4K4World
+<h1>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="support/assets/wordmark-dark.svg">
+    <img src="support/assets/wordmark-light.svg" alt="4K4World" width="440">
+  </picture>
+</h1>
 
 ### Photorealistic Feed-Forward 3D Gaussian Splatting at 4K Resolution
 
