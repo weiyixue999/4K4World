@@ -13,7 +13,7 @@ Wenhao Hong<sup>2</sup> · Yi Wei<sup>2</sup> · Siwei Liu<sup>2</sup> · Sirui 
 
 <sup>1</sup> The Hong Kong University of Science and Technology<br>
 <sup>2</sup> 2012 Laboratories, Huawei Technologies Co., Ltd.<br>
-<sup>†</sup> Faculty advisors: Haiping Wang and Yuan Liu.
+<sup>†</sup> Corresponding authors: Haiping Wang and Yuan Liu.
 
 **Five images. A sparse frustum lattice. High-resolution 3D scenes.**
 
