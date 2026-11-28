@@ -48,7 +48,7 @@ Capture **3–9 images (5 preferred)** to reconstruct a front-facing scene. We r
 The camera path may follow a circular or elliptical arc, and the cameras only need to point approximately toward the same subject.
 
 > For better results, we recommend 16:9 landscape input images.
-> Although trained on landscape images, the model also works well with other aspect ratios. A phone-captured example will be added at `examples/phone_captured_test_1`.
+> Although trained on landscape images, the model also works well with other aspect ratios. See the phone-captured examples: [1](examples/phone_captured_test_1), [2](examples/phone_captured_test_2), [3](examples/phone_captured_test_3), and [4](examples/phone_captured_test_4).
 
 > **Input limitation:** Off-center-cropped images are not supported in either posed or unposed mode. Please use original, uncropped images or images cropped around the original image center.
 
@@ -189,6 +189,9 @@ python infer.py --input-mode posed --input examples/posed_garden_base87 --output
 
 # BlendedMVS: estimate cameras and retain the full image
 python infer.py --input examples/unposed_blendedmvs --image-mode resize --output outputs/blendedmvs_example
+
+# Phone capture: retain the full image and its original rendering aspect ratio
+python infer.py --input examples/phone_captured_test_1 --image-mode resize --output outputs/phone_example
 ```
 
 To estimate cameras once and save the same posed format:
