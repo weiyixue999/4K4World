@@ -76,7 +76,6 @@ def _prepare(images, output, method, device, threads, work_dir):
     context = output / "context"
     context.mkdir(parents=True)
     frames = {}
-    opencv_to_opengl = np.diag([1, -1, -1, 1])
     for index, (image, intrinsic, pose) in enumerate(
         zip(cameras.images, cameras.intrinsics, cameras.c2w)
     ):
@@ -93,12 +92,12 @@ def _prepare(images, output, method, device, threads, work_dir):
                 "cx": float(intrinsic[0, 2]),
                 "cy": float(intrinsic[1, 2]),
             },
-            "c2w": (pose @ opencv_to_opengl).tolist(),
+            "c2w": pose.tolist(),
             "original_filename": images[index].name,
         }
     manifest = {
         "pose_estimator": method,
-        "pose_convention": "opengl_c2w",
+        "pose_convention": "opencv_c2w",
         "frames": frames,
     }
     (output / "scene.json").write_text(json.dumps(manifest, indent=2) + "\n")

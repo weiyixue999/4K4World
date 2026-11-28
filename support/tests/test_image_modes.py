@@ -188,6 +188,40 @@ class ImageModesTest(unittest.TestCase):
         np.testing.assert_allclose(warped[warped > 0], 2.)
         self.assertTrue((conf[warped < 0] == 0).all())
 
+    def test_opencv_manifest_preserves_camera_axes(self):
+        import json
+        from scipy.spatial.transform import Rotation
+        loader = importlib.import_module("4k4World.datasets.frustumGS.frustum_dataset_infer")
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "context").mkdir()
+            poses, frames = [], {}
+            for index, yaw in enumerate([-20., 0., 20.]):
+                Image.new("RGB", (32, 24)).save(root / "context" / f"{index}.png")
+                pose = np.eye(4, dtype=np.float32)
+                pose[:3, :3] = Rotation.from_euler("y", yaw, degrees=True).as_matrix()
+                pose[:3, 3] = [index - 1., .2, .3]
+                poses.append(pose)
+                frames[f"context/{index}.png"] = dict(
+                    width=32, height=24, c2w=pose.tolist(),
+                    intrinsics=dict(fx=30, fy=30, cx=16, cy=12),
+                )
+            manifest = root / "scene.json"
+            for convention in [None, "opencv_c2w"]:
+                data = dict(frames=frames)
+                if convention is not None:
+                    data["pose_convention"] = convention
+                manifest.write_text(json.dumps(data))
+                record = loader._load_record(manifest)
+                self.assertEqual(record.base_index, 1)
+                np.testing.assert_allclose(record.context_yaw_degrees, [-20, 0, 20], atol=1e-5)
+                for frame, pose in zip(record.frames, poses):
+                    np.testing.assert_array_equal(frame["c2w"], pose)
+            data["pose_convention"] = "opengl_c2w"
+            manifest.write_text(json.dumps(data))
+            with self.assertRaisesRegex(ValueError, "opencv_c2w"):
+                loader._load_record(manifest)
+
     def test_variable_view_count_and_odd_dimensions(self):
         loader = importlib.import_module("4k4World.datasets.frustumGS.frustum_dataset_infer")
         import json
@@ -203,7 +237,7 @@ class ImageModesTest(unittest.TestCase):
                 )
             manifest = root / "scene.json"
             for count in [2, 3, 5, 9]:
-                manifest.write_text(json.dumps(dict(pose_convention="opengl_c2w", frames=dict(list(frames.items())[:count]))))
+                manifest.write_text(json.dumps(dict(pose_convention="opencv_c2w", frames=dict(list(frames.items())[:count]))))
                 self.assertEqual(len(loader._load_record(manifest).frames), count)
 
 

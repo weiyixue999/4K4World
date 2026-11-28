@@ -1,6 +1,6 @@
 # Third party notices
 
-This release preserves upstream copyright notices and license files. Checkpoint licensing is separate from source-code licensing.
+Original 4K4World code and model weights are provided for non-commercial academic research only under the root [LICENSE](../../LICENSE). Third-party components retain their own licenses; the project license does not override rights granted by upstream licensors.
 
 | Component | Included source | Terms |
 |---|---|---|
@@ -11,4 +11,4 @@ This release preserves upstream copyright notices and license files. Checkpoint 
 | Depth Anything 3 | `third_party/depth_anything_3/` | Upstream Apache 2.0 license retained; pretrained weights retain their own terms |
 | DINOv2 | `third_party/dinov2/` | Upstream license files retained |
 
-The main project license has not been changed or newly assigned by this extraction. Retain these notices when distributing the code or model assets.
+Retain these notices when distributing the code or model assets. Example images remain subject to their source datasets' terms.

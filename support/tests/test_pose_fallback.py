@@ -32,6 +32,9 @@ class PoseFallbackTest(unittest.TestCase):
             with mock.patch.dict(preprocess.ESTIMATORS, estimators):
                 result = preprocess.prepare_scene(images, root / "scene", method=method)
             self.assertEqual(len(result["frames"]), 3)
+            self.assertEqual(result["pose_convention"], "opencv_c2w")
+            for frame in result["frames"].values():
+                np.testing.assert_array_equal(frame["c2w"], np.eye(4))
             return result
 
     def test_successful_colmap_does_not_call_da3(self):

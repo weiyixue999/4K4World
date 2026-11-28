@@ -48,9 +48,8 @@ def _relative_yaws(c2w, base_index):
 
 def _load_record(manifest_path, requested_base=None):
     manifest = json.loads(manifest_path.read_text())
-    if manifest.get("pose_convention") != "opengl_c2w":
-        raise ValueError(f"{manifest_path}: pose_convention must be opengl_c2w")
-    conversion = np.diag([1.0, -1.0, -1.0, 1.0]).astype(np.float32)
+    if manifest.get("pose_convention", "opencv_c2w") != "opencv_c2w":
+        raise ValueError(f"{manifest_path}: pose_convention must be opencv_c2w")
     frames, names = [], []
     for relative_path, metadata in manifest["frames"].items():
         if Path(relative_path).parent.as_posix() != "context":
@@ -68,7 +67,7 @@ def _load_record(manifest_path, requested_base=None):
                 "image_4k_path": image_path,
                 "width": int(width),
                 "height": int(height),
-                "c2w": np.asarray(metadata["c2w"], dtype=np.float32) @ conversion,
+                "c2w": np.asarray(metadata["c2w"], dtype=np.float32),
                 "normalized_intrinsic": np.asarray(
                     [
                         intrinsic["fx"] / width,

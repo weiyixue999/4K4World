@@ -1,13 +1,20 @@
 ---
+license: other
+license_name: 4k4world-academic-research
+license_link: LICENSE
 tags:
 - 3d-reconstruction
 - gaussian-splatting
 ---
 # 4K4World model weights
 
-Pretrained module checkpoints for 960P → 2K → 4K scene reconstruction and optional iterative error refinement.
+Pretrained module checkpoints for high-resolution scene reconstruction and optional iterative error refinement.
 
 Inference code, installation instructions, and examples: [4K4World](https://github.com/weiyixue999/4K4World).
+
+## License
+
+The 4K4World model weights are available **for non-commercial academic research only**. Commercial use is not permitted. See [LICENSE](LICENSE). Third-party components retain their respective licenses.
 
 ## Download
 

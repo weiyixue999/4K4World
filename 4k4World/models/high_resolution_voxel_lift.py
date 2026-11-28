@@ -33,7 +33,6 @@ class HighResolutionGaussianHead(nn.Module):
         out_channels: int = 59,
         chunk_size: int = 65536,
         use_checkpoint: bool = True,
-        initialization_mode: Literal["network_a", "960p_residual"] = "network_a",
     ):
         super().__init__()
         self.in_channels = int(in_channels)
@@ -45,25 +44,7 @@ class HighResolutionGaussianHead(nn.Module):
         self.gaussians_per_voxel = self.out_channels // 59
         self.chunk_size = max(1, int(chunk_size))
         self.use_checkpoint = bool(use_checkpoint)
-        self.initialization_mode = str(initialization_mode)
-        if self.initialization_mode not in {"network_a", "960p_residual"}:
-            raise ValueError(f"Unsupported initialization_mode={self.initialization_mode!r}")
         self.output_layer = sp.SparseLinear(self.in_channels, self.out_channels)
-        if self.initialization_mode == "960p_residual":
-            self._initialize_like_960p_decoder()
-
-    @torch.no_grad()
-    def _initialize_like_960p_decoder(self):
-        """Zero Gaussian residuals while retaining independent rotation initialization."""
-        heads = self.gaussians_per_voxel
-        for head in range(heads):
-            start = head * 14
-            for begin, end in ((0, 3), (3, 4), (4, 7), (11, 14)):
-                self.output_layer.weight[start + begin : start + end].zero_()
-                self.output_layer.bias[start + begin : start + end].zero_()
-        sh_start = heads * 14
-        self.output_layer.weight[sh_start:].zero_()
-        self.output_layer.bias[sh_start:].zero_()
 
 
     def _project(self, features):

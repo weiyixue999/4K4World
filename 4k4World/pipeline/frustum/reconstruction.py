@@ -497,7 +497,7 @@ class ReconstructionPipeline:
         return voxels
 
     def _forward_lifted_gaussians(self, batch):
-        """Lift the 960P features to the configured output resolution."""
+        """Lift the base features to the configured output resolution."""
         self._set_scene_spatial_size(
             batch["x_ref_image"], batch["x_2k_ref_image"], batch.get("x_4k_ref_image")
         )
@@ -576,7 +576,7 @@ class ReconstructionPipeline:
 
     def _forward_refinement_impl(self, batch):
         start = time.perf_counter()
-        print(f"[3/4] Feed-forward GS: start (960P -> {self.output_resolution.upper()})", flush=True)
+        print(f"[3/4] Feed-forward GS: start (base -> {self.output_resolution.upper()})", flush=True)
         with torch.no_grad():
             backbone = self._forward_lifted_gaussians(batch)
         if backbone.raw.feats.is_cuda:

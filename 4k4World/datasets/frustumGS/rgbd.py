@@ -42,7 +42,7 @@ def _pixel_scale(intrinsic, scale):
 
 
 class FrustumDepth2Voxel4KDatasetBasic:
-    """Build aligned 960P/2K/4K images, online depth and frustum points."""
+    """Build aligned image levels, online depth and frustum points."""
 
     DATASET_TYPE = "dl3dv_selected_4k"
     DATASET_TYPES = (DATASET_TYPE,)
@@ -205,7 +205,7 @@ class FrustumDepth2Voxel4KDatasetBasic:
         )
 
     def _load_images(self, frames, base_index):
-        """Crop: estimate aligned 960P depth. Resize: retain native-aspect depth."""
+        """Crop: estimate aligned depth. Resize: retain native-aspect depth."""
         if self.image_mode == "resize":
             with Image.open(frames[base_index]["image_4k_path"]) as base:
                 scale = self.depth_long_side / max(base.size)

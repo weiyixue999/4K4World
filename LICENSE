@@ -1,0 +1,45 @@
+4K4World Academic Research License
+
+Copyright (c) 2026 the 4K4World authors. All rights reserved.
+
+1. Scope
+
+This license applies to the original 4K4World code and model weights released
+by the 4K4World authors. Third-party code, pretrained components, and example
+images are excluded and remain subject to their respective licenses and terms.
+See support/licenses/THIRD_PARTY_NOTICES.md for third-party notices.
+
+2. Permitted use
+
+Permission is granted to use, copy, modify, and redistribute the covered code
+and model weights solely for non-commercial academic research. Redistributions
+must retain this license and applicable copyright and attribution notices,
+identify modifications, and preserve these restrictions for the covered work.
+
+3. Commercial use prohibited
+
+No permission is granted for commercial use, including incorporation into
+commercial products or services, paid hosted inference, or other use directed
+toward commercial advantage or monetary compensation. Any use outside
+non-commercial academic research requires separate written permission from
+the applicable rights holders.
+
+4. Third-party rights
+
+This license does not replace or restrict rights independently granted by
+third-party licenses. Users must comply with the applicable terms for all
+third-party components and data. No rights to third-party trademarks or
+patents are granted by this license.
+
+5. Disclaimer
+
+THE COVERED CODE AND MODEL WEIGHTS ARE PROVIDED "AS IS", WITHOUT WARRANTY OF
+ANY KIND, EXPRESS OR IMPLIED, INCLUDING MERCHANTABILITY, FITNESS FOR A
+PARTICULAR PURPOSE, AND NON-INFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
+RIGHTS HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES, OR OTHER LIABILITY ARISING
+FROM THE COVERED WORK OR ITS USE.
+
+6. Termination
+
+Permission under this license terminates automatically upon violation of its
+terms. All rights not expressly granted are reserved.
