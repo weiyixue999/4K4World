@@ -1,7 +1,5 @@
 ---
-license: other
-license_name: 4k4world-academic-research
-license_link: LICENSE
+license: cc-by-nc-4.0
 tags:
 - 3d-reconstruction
 - gaussian-splatting
@@ -14,7 +12,7 @@ Inference code, installation instructions, and examples: [4K4World](https://gith
 
 ## License
 
-The 4K4World model weights are available **for non-commercial academic research only**. Commercial use is not permitted. See [LICENSE](LICENSE). Third-party components retain their respective licenses.
+Copyright © 2026 the 4K4World authors. Original 4K4World code and model weights are licensed under [Creative Commons Attribution-NonCommercial 4.0 International (CC BY-NC 4.0)](https://creativecommons.org/licenses/by-nc/4.0/). Non-commercial use is permitted with attribution; commercial use is not permitted under this license. See [LICENSE](LICENSE). Third-party components retain their respective licenses.
 
 ## Download
 
