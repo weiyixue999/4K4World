@@ -31,7 +31,7 @@ class InferenceDefaultsTest(unittest.TestCase):
                     with tempfile.TemporaryDirectory() as directory:
                         args = SimpleNamespace(
                             config=None, iterations=override, depth_model="unimatch",
-                            image_mode="crop", base=None, output=Path(directory),
+                            image_mode="crop", base=None, output=Path(directory), fov_mode="none",
                         )
                         with (
                             mock.patch.object(infer, "load_config", return_value=config),
@@ -59,7 +59,7 @@ class InferenceDefaultsTest(unittest.TestCase):
                           mock.patch.object(infer, "build_engine") as build):
                         infer.run(args, Path(directory))
                     pipeline = build.call_args.args[0]["pipeline"]
-                    effective = mode or "folded"
+                    effective = mode or "three-base"
                     self.assertEqual(pipeline["folded_frustum"], effective == "folded")
                     self.assertEqual(pipeline["expand_FoV"], 2.0 if effective == "expand" else 1.0)
                     self.assertEqual(dataset.call_args.kwargs["folded_frustum"], pipeline["folded_frustum"])
@@ -68,7 +68,7 @@ class InferenceDefaultsTest(unittest.TestCase):
                                      0 if effective == "three-base" else 2 if iterations is None else iterations)
 
     def test_fov_aliases_and_conflicts(self):
-        for flags, expected in [([], "folded"), (["--folded-frustum"], "folded"),
+        for flags, expected in [([], "three-base"), (["--folded-frustum"], "folded"),
                                 (["--three-base"], "three-base"), (["--expand_FoV", "2"], "expand"),
                                 (["--expand_FoV", "1"], "none"), (["--fov-mode", "none"], "none")]:
             with self.subTest(flags=flags), tempfile.TemporaryDirectory() as directory:

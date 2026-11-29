@@ -36,7 +36,7 @@
 <polyline points="600.00,315.00 600.00,175.00" stroke="#64748b" stroke-width="1.5" fill="none"/>
 <polyline points="600.00,315.00 707.50,225.50" stroke="#64748b" stroke-width="1.5" fill="none"/>
 <circle cx="600" cy="315" r="5" fill="#0f172a"/>
-<text x="600" y="346" text-anchor="middle" class="small">DEFAULT</text>
+<text x="1000" y="98" text-anchor="middle" class="small">DEFAULT</text>
 <text x="600" y="378" text-anchor="middle" class="body">Three horizontal facets; same depth</text>
 <text x="600" y="405" text-anchor="middle" class="small">One inference</text>
 <polyline points="1070.00,315.00 960.00,125.00 1170.00,145.00 1070.00,315.00" stroke="#a16207" stroke-width="2" fill="#fde68a"/>

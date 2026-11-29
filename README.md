@@ -124,7 +124,7 @@ python infer.py \
 | `--depth-model` | `unimatch` | Online depth model: `unimatch`, `da3`, or `pi3x` |
 | `--iterations` | config: 4K `2`, 2K `0` | Error-refinement iterations: `0`, `1`, `2`, or `3`; `three-base` always uses `0`, even if another value is supplied |
 | `--base` | automatic | Base-image path or filename; otherwise select the median-yaw camera |
-| `--fov-mode` | `folded` | `none`, `expand`, `folded`, or `three-base`; see [Expand FoV](#expand-fov) |
+| `--fov-mode` | `three-base` | `none`, `expand`, `folded`, or `three-base`; see [Expand FoV](#expand-fov) |
 | `--expand-factor` | `1.5` | Width/height multiplier for `expand` mode |
 | `--frames` | `120` | Video frame count; use `240` for a 10-second video at 24 FPS |
 | `--fps` | `24` | Video playback frame rate |
@@ -227,8 +227,8 @@ Copyright © 2026 the 4K4World authors. Original 4K4World code and model weights
 
 ## Expand FoV
 
-Choose wider reconstruction coverage with `--fov-mode`. **Three folded facets
-(`folded`) are enabled by default.** Use `--fov-mode none` for the original
+Choose wider reconstruction coverage with `--fov-mode`. **Three-base merging
+(`three-base`) is enabled by default, with refinement iterations fixed to 0.** Use `--fov-mode none` for the original
 single-frustum behavior. Input images and output rendering FoV stay unchanged.
 
 ![Three ways to extend reconstruction coverage](support/assets/expand-fov.svg)
@@ -236,18 +236,18 @@ single-frustum behavior. Input images and output rendering FoV stay unchanged.
 | Mode | How it works | Inference runs |
 |---|---|---:|
 | `expand` | Extend the original grid in width and height, preserving cell geometry and depth planes. `--expand-factor 2` gives `1920 × 1024 × 402` from `960 × 512 × 402`. Padding is aligned to multiples of four cells. | 1 |
-| `folded` (default) | Hinge a perspective facet onto each side of the original frustum. The three connected facets form one `2880 × 512 × 402` sparse grid. | 1 |
-| `three-base` | Infer from the middle and two endpoint views, using all input images each time. Keep the middle Gaussians, then add left Gaussians outside the middle frustum, then right Gaussians outside both earlier frusta. | 3 |
+| `folded` | Hinge a perspective facet onto each side of the original frustum. The three connected facets form one `2880 × 512 × 402` sparse grid. | 1 |
+| `three-base` (default) | Infer from the middle and two endpoint views, using all input images each time. Keep the middle Gaussians, then add left Gaussians outside the middle frustum, then right Gaussians outside both earlier frusta. | 3 |
 
 ```bash
-# Default: three folded facets
-python infer.py --input /path/to/images --output outputs/folded
+# Three folded facets
+python infer.py --input /path/to/images --output outputs/folded --fov-mode folded
 
 # Extend the planar grid by 2x in width and height
 python infer.py --input /path/to/images --output outputs/expanded --fov-mode expand --expand-factor 2
 
-# Merge three bases; refinement iterations are always 0 to maintain feed-forward reconstruction efficiency.
-python infer.py --input /path/to/images --output outputs/three_base --fov-mode three-base
+# Default: merge three bases; refinement iterations are always 0 to maintain feed-forward reconstruction efficiency.
+python infer.py --input /path/to/images --output outputs/three_base
 ```
 
 `three-base` requires at least three views and selects bases by horizontal
