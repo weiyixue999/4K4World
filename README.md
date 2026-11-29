@@ -28,6 +28,7 @@ Wenhao Hong<sup>2</sup> · Yi Wei<sup>2</sup> · Siwei Liu<sup>2</sup> · Sirui 
 
 - [x] Expand the frustum to support reconstruction over a wider field of view.
 - [ ] Support any trajectory.
+- [ ] Optimize the code and pipeline for faster inference.
 - [ ] Release the staged training code and reproducible training configurations.
 - [x] Add a dedicated CUDA implementation for the error-refinement attribution path.
 - [x] Release the inference code and model weights.
