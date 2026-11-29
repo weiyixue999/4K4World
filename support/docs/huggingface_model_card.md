@@ -20,7 +20,7 @@ Run from the inference repository root:
 
 ```bash
 hf download WEIYIXUE/4K4World \
-  --include "weights/gen3d/*" "checkpoint_manifest.json" \
+  --include "weights/reconstruction/*" "checkpoint_manifest.json" \
   --local-dir .
 ```
 

@@ -508,10 +508,8 @@ class ReconstructionPipeline:
             sparse_input, observations, initialization = self._build_network_a_input(
                 batch, plane_intrinsics
             )
-            latent, _, _ = self.models["encoder"](
-                sparse_input, sample_posterior=False, return_raw=True
-            )
-            features_a = self._module(self.models["decoder"]).forward_features(latent)
+            encoded_features = self.models["encoder"](sparse_input)
+            features_a = self._module(self.models["decoder"]).forward_features(encoded_features)
             if not torch.equal(features_a.coords, observations.coords):
                 raise RuntimeError("Network A changed sparse row order")
             raw_a = self._module(self.models["decoder"]).predict_gaussians(features_a)

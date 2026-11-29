@@ -16,7 +16,7 @@ _SKIP_CACHE_KEY = "frustum_gaussian_unet_encoder_skip"
 class FrustumGaussianSkipEncoder(FrustumGaussianEncoder):
     """Encoder that caches each pre-downsample stage for U-Net skips."""
 
-    def forward(self, x, sample_posterior=True, return_raw=True):
+    def forward(self, x):
         h = self.input_layer(x)
         h = h.type(self.dtype)
         for stage_index, stage in enumerate(self.blocks):
@@ -27,15 +27,7 @@ class FrustumGaussianSkipEncoder(FrustumGaussianEncoder):
                 h = block(h)
         h = h.type(x.dtype)
         h = h.replace(F.layer_norm(h.feats, h.feats.shape[-1:]))
-        h = self.to_latent(h)
-        (mean, logvar) = h.feats.chunk(2, dim=-1)
-        if sample_posterior:
-            std = torch.exp(0.5 * logvar)
-            z_feats = mean + std * torch.randn_like(std)
-        else:
-            z_feats = mean
-        z = h.replace(z_feats)
-        return (z, mean, logvar) if return_raw else z
+        return self.feature_projection(h)
 
 
 class FrustumGaussianSkipDecoder(FrustumGaussianDecoder):
@@ -44,7 +36,7 @@ class FrustumGaussianSkipDecoder(FrustumGaussianDecoder):
     def __init__(
         self,
         model_channels: List[int],
-        latent_channels: int,
+        feature_channels: int,
         num_blocks: List[int],
         block_type: List[str],
         up_block_type: List[str],
@@ -62,7 +54,7 @@ class FrustumGaussianSkipDecoder(FrustumGaussianDecoder):
     ):
         super().__init__(
             model_channels=model_channels,
-            latent_channels=latent_channels,
+            feature_channels=feature_channels,
             num_blocks=num_blocks,
             block_type=block_type,
             up_block_type=up_block_type,
@@ -176,18 +168,17 @@ class FrustumGaussianSkipDecoder(FrustumGaussianDecoder):
         return output
 
     def forward_features(self, x: sp.SparseTensor, guide_subs=None, return_subs=False):
-        """Decode the latent to the final sparse feature before the output head.
+        """Expand the encoded features before the Gaussian output head.
 
         The default return value is one ``SparseTensor`` regardless of train/eval
         mode.  ``return_subs=True`` additionally returns the subdivision targets
-        and predictions used by the original training path.  The current
-        Network-A configuration uses 192 feature channels.
+        and predictions. The reconstruction backbone uses 192 output channels.
         """
         if guide_subs is not None and self.pred_subdiv:
             raise AssertionError("Only pred_subdiv=False supports guide_subs")
         if return_subs and (not self.pred_subdiv):
             raise AssertionError("Only pred_subdiv=True supports return_subs")
-        h = self.from_latent(x)
+        h = self.feature_expansion(x)
         h = h.type(self.dtype)
         subs_gt = []
         subs = []

@@ -9,7 +9,7 @@ class FrustumGaussianEncoder(SparseUNetEncoder):
         self,
         in_channels: int,
         model_channels: List[int],
-        latent_channels: int,
+        feature_channels: int,
         num_blocks: List[int],
         block_type: List[str],
         down_block_type: List[str],
@@ -19,7 +19,7 @@ class FrustumGaussianEncoder(SparseUNetEncoder):
         super().__init__(
             in_channels,
             model_channels,
-            latent_channels,
+            feature_channels,
             num_blocks,
             block_type,
             down_block_type,
@@ -32,7 +32,7 @@ class FrustumGaussianDecoder(SparseUNetDecoder):
     def __init__(
         self,
         model_channels: List[int],
-        latent_channels: int,
+        feature_channels: int,
         num_blocks: List[int],
         block_type: List[str],
         up_block_type: List[str],
@@ -58,7 +58,7 @@ class FrustumGaussianDecoder(SparseUNetDecoder):
         super().__init__(
             out_channels,
             model_channels,
-            latent_channels,
+            feature_channels,
             num_blocks,
             block_type,
             up_block_type,

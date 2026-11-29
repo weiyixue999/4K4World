@@ -1,0 +1,70 @@
+{
+  "weights/reconstruction/cnn_dino_fusion.pt": {
+    "sha256": "447b7db5c21f6bea5195f05eeb60959e67c8c8bb345daca0c27bf0efd63f0d86",
+    "bytes": 226256
+  },
+  "weights/reconstruction/cnn_feature.pt": {
+    "sha256": "34cb22031325b8889688a51fd9ad123ff5c2b2e09f406c24a9d38f0f8cd61b18",
+    "bytes": 12081226
+  },
+  "weights/reconstruction/context_feature_residual.pt": {
+    "sha256": "45fd37a2dc27a11637df6fca5bfe931d911cca3a073674d496809ba6a3501d5f",
+    "bytes": 127018
+  },
+  "weights/reconstruction/decoder.pt": {
+    "sha256": "f627b37c513db3c4973498b1979cab9850bc75b85da7d45f82feb729d2527859",
+    "bytes": 306294186
+  },
+  "weights/reconstruction/dino_feature.pt": {
+    "sha256": "80a682916a5f5532371328d3b7335a131b88773c3e3a6c50fe26abe6a087e978",
+    "bytes": 346971759
+  },
+  "weights/reconstruction/encoder.pt": {
+    "sha256": "d90e6162d11a608b95efa5223973455add23d18ed4143d47e02e2407d39f82f3",
+    "bytes": 179109238
+  },
+  "weights/reconstruction/gaussian_error_voxel_refiner.pt": {
+    "sha256": "d722c725993b83b4c18ce3a53ed82685a71589adbad9b1d707d30dfb47ccd9c2",
+    "bytes": 131280226
+  },
+  "weights/reconstruction/image_2k_context_feature.pt": {
+    "sha256": "517808546f207e7bea3b1198619de44b5fe9603ca569afe7052f48b97434cfd5",
+    "bytes": 12085282
+  },
+  "weights/reconstruction/image_2k_gaussian_head.pt": {
+    "sha256": "ff964a4eb9efb5f8afcfb069b3ca345a67128c8a812c4a6a1c128d92ed927caf",
+    "bytes": 47290
+  },
+  "weights/reconstruction/image_2k_local_feature.pt": {
+    "sha256": "2af24cddc1fcab51e62d083357a0ad3e87d22c20d50682859262cd73c9145c76",
+    "bytes": 13352
+  },
+  "weights/reconstruction/image_2k_point_fusion.pt": {
+    "sha256": "6d83c7712f13067831e093a618884944a0acae80a622a0616e1918abfb69c6c9",
+    "bytes": 133688
+  },
+  "weights/reconstruction/image_2k_voxel_refiner.pt": {
+    "sha256": "d6727e6402046c689d75744b9982ddccb888f6990818d37e9a84cd41eb0d0ae8",
+    "bytes": 65427858
+  },
+  "weights/reconstruction/image_4k_gaussian_head.pt": {
+    "sha256": "1d67b3dd8a5550a0f468d638b54efc8ea257fb65b03e2b0f5cbc8ca261e8e37b",
+    "bytes": 47290
+  },
+  "weights/reconstruction/image_4k_point_fusion.pt": {
+    "sha256": "e1391350ed8b2656448d7694eb39c4d0610c59275474dceac875505458a8383d",
+    "bytes": 208248
+  },
+  "weights/reconstruction/image_4k_voxel_refiner.pt": {
+    "sha256": "5e3a471dd0cd6651c5b8ad151c688e4d4823a3a6078eab83baaf8f28cc0b08c6",
+    "bytes": 65427858
+  },
+  "weights/reconstruction/point_fusion.pt": {
+    "sha256": "85c751ad3a49618ab29c9c6e5865d2f585eb0d2d9c6ce7786692b7155689bb13",
+    "bytes": 155634
+  },
+  "weights/reconstruction/voxel_condition.pt": {
+    "sha256": "834040a0ea049b8e443de105256dc9b1bfedda06f99f9c26c0e389b98b0a3420",
+    "bytes": 153520
+  }
+}

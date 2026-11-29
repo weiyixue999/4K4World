@@ -81,7 +81,7 @@
           384,
           768
         ],
-        "latent_channels": 768,
+        "feature_channels": 768,
         "num_blocks": [
           4,
           4,
@@ -116,7 +116,7 @@
           384,
           192
         ],
-        "latent_channels": 768,
+        "feature_channels": 768,
         "num_blocks": [
           2,
           4,
@@ -253,23 +253,23 @@
     }
   },
   "checkpoints": {
-    "cnn_feature": "weights/gen3d/cnn_feature.pt",
-    "dino_feature": "weights/gen3d/dino_feature.pt",
-    "cnn_dino_fusion": "weights/gen3d/cnn_dino_fusion.pt",
-    "context_feature_residual": "weights/gen3d/context_feature_residual.pt",
-    "point_fusion": "weights/gen3d/point_fusion.pt",
-    "voxel_condition": "weights/gen3d/voxel_condition.pt",
-    "encoder": "weights/gen3d/encoder.pt",
-    "decoder": "weights/gen3d/decoder.pt",
-    "image_2k_local_feature": "weights/gen3d/image_2k_local_feature.pt",
-    "image_2k_context_feature": "weights/gen3d/image_2k_context_feature.pt",
-    "image_2k_point_fusion": "weights/gen3d/image_2k_point_fusion.pt",
-    "image_2k_voxel_refiner": "weights/gen3d/image_2k_voxel_refiner.pt",
-    "image_2k_gaussian_head": "weights/gen3d/image_2k_gaussian_head.pt",
-    "image_4k_point_fusion": "weights/gen3d/image_4k_point_fusion.pt",
-    "image_4k_voxel_refiner": "weights/gen3d/image_4k_voxel_refiner.pt",
-    "image_4k_gaussian_head": "weights/gen3d/image_4k_gaussian_head.pt",
-    "gaussian_error_voxel_refiner": "weights/gen3d/gaussian_error_voxel_refiner.pt"
+    "cnn_feature": "weights/reconstruction/cnn_feature.pt",
+    "dino_feature": "weights/reconstruction/dino_feature.pt",
+    "cnn_dino_fusion": "weights/reconstruction/cnn_dino_fusion.pt",
+    "context_feature_residual": "weights/reconstruction/context_feature_residual.pt",
+    "point_fusion": "weights/reconstruction/point_fusion.pt",
+    "voxel_condition": "weights/reconstruction/voxel_condition.pt",
+    "encoder": "weights/reconstruction/encoder.pt",
+    "decoder": "weights/reconstruction/decoder.pt",
+    "image_2k_local_feature": "weights/reconstruction/image_2k_local_feature.pt",
+    "image_2k_context_feature": "weights/reconstruction/image_2k_context_feature.pt",
+    "image_2k_point_fusion": "weights/reconstruction/image_2k_point_fusion.pt",
+    "image_2k_voxel_refiner": "weights/reconstruction/image_2k_voxel_refiner.pt",
+    "image_2k_gaussian_head": "weights/reconstruction/image_2k_gaussian_head.pt",
+    "image_4k_point_fusion": "weights/reconstruction/image_4k_point_fusion.pt",
+    "image_4k_voxel_refiner": "weights/reconstruction/image_4k_voxel_refiner.pt",
+    "image_4k_gaussian_head": "weights/reconstruction/image_4k_gaussian_head.pt",
+    "gaussian_error_voxel_refiner": "weights/reconstruction/gaussian_error_voxel_refiner.pt"
   },
   "pipeline": {
     "pointfusion_max_points_per_voxel": 10,

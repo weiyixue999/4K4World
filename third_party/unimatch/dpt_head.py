@@ -233,8 +233,8 @@ class DPTHead(nn.Module):
         downsample_factor=8,
         return_feature=False,
         num_scales=1,
-        latent_downsample=None,
-        latent_feature_no_concat=False,
+        encoded_feature_stride=None,
+        encoded_feature_no_concat=False,
     ):
         super(DPTHead, self).__init__()
 
@@ -246,8 +246,8 @@ class DPTHead(nn.Module):
         self.downsample_factor = downsample_factor
         self.return_feature = return_feature
         self.num_scales = num_scales
-        self.latent_downsample = latent_downsample
-        self.latent_feature_no_concat = latent_feature_no_concat
+        self.encoded_feature_stride = encoded_feature_stride
+        self.encoded_feature_no_concat = encoded_feature_no_concat
 
         if self.concat_features:
             if self.downsample_factor == 4 and num_scales == 2:
@@ -409,11 +409,11 @@ class DPTHead(nn.Module):
 
         self.scratch.stem_transpose = None
 
-        if not self.latent_feature_no_concat:
+        if not self.encoded_feature_no_concat:
             self.scratch.refinenet1 = _make_fusion_block(features, use_bn)
             self.scratch.refinenet2 = _make_fusion_block(features, use_bn)
 
-        if self.latent_downsample != 8:
+        if self.encoded_feature_stride != 8:
             self.scratch.refinenet3 = _make_fusion_block(features, use_bn)
 
         self.scratch.refinenet4 = _make_fusion_block(features, use_bn)
@@ -563,14 +563,14 @@ class DPTHead(nn.Module):
         layer_4_rn = self.scratch.layer4_rn(layer_4)
 
         path_4 = self.scratch.refinenet4(layer_4_rn, size=layer_3_rn.shape[2:])  # 1/8
-        if self.latent_feature_no_concat and self.latent_downsample == 8 and self.return_feature:
+        if self.encoded_feature_no_concat and self.encoded_feature_stride == 8 and self.return_feature:
             return path_4
 
         path_3 = self.scratch.refinenet3(
             path_4, layer_3_rn, size=layer_2_rn.shape[2:]
         )  # 1/4
 
-        if self.latent_feature_no_concat and self.latent_downsample == 4 and self.return_feature:
+        if self.encoded_feature_no_concat and self.encoded_feature_stride == 4 and self.return_feature:
             return path_3
 
         path_2 = self.scratch.refinenet2(
@@ -578,7 +578,7 @@ class DPTHead(nn.Module):
         )  # 1/2
         path_1 = self.scratch.refinenet1(path_2, layer_1_rn)  # 1
 
-        if self.latent_downsample == 4:
+        if self.encoded_feature_stride == 4:
             # all resize to 1/4 resolution
             path_4 = F.interpolate(path_4, scale_factor=2, mode='bilinear', align_corners=True)
             path_2 = F.interpolate(path_2, scale_factor=0.5, mode='bilinear', align_corners=True)

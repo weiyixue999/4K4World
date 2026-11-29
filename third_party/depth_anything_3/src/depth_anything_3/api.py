@@ -362,7 +362,7 @@ class DepthAnything3(nn.Module, PyTorchModelHubMixin):
             )
         except Exception:
             # Near-linear camera paths make Umeyama's covariance rank deficient.
-            # GEN3D only consumes pose-conditioned depth and replaces predicted
+            # 4K4World only consumes pose-conditioned depth and replaces predicted
             # cameras with the supplied cameras below, so a robust pair-distance
             # ratio is sufficient for restoring the input translation scale.
             def _camera_centers(w2c):

@@ -308,7 +308,7 @@ class SparseUNetEncoder(nn.Module):
         self,
         in_channels: int,
         model_channels: List[int],
-        latent_channels: int,
+        feature_channels: int,
         num_blocks: List[int],
         block_type: List[str],
         down_block_type: List[str],
@@ -324,7 +324,7 @@ class SparseUNetEncoder(nn.Module):
 
         self.input_layer = sp.SparseLinear(in_channels, model_channels[0])
 
-        self.to_latent = sp.SparseLinear(model_channels[-1], 2 * latent_channels)
+        self.feature_projection = sp.SparseLinear(model_channels[-1], feature_channels)
 
         self.blocks = nn.ModuleList([])
         # [0, 4, 8, 16, 4]
@@ -383,7 +383,7 @@ class SparseUNetDecoder(nn.Module):
         self,
         out_channels: int,
         model_channels: List[int],
-        latent_channels: int,
+        feature_channels: int,
         num_blocks: List[int],
         block_type: List[str],
         up_block_type: List[str],
@@ -401,7 +401,7 @@ class SparseUNetDecoder(nn.Module):
         self.low_vram = False
 
         self.output_layer = sp.SparseLinear(model_channels[-1], out_channels)
-        self.from_latent = sp.SparseLinear(latent_channels, model_channels[0])
+        self.feature_expansion = sp.SparseLinear(feature_channels, model_channels[0])
 
         self.blocks = nn.ModuleList([])
         #  [4, 16, 8, 4, 0] len = 5, i=1,2,3,4

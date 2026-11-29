@@ -23,7 +23,7 @@ import torch.nn.functional as F
 class PositionGetter:
     """Generates and caches 2D spatial positions for patches in a grid.
 
-    This class efficiently manages the generation of spatial coordinates for patches
+    This class efficiently manages the construction of spatial coordinates for patches
     in a 2D grid, caching results to avoid redundant computations.
 
     Attributes:
