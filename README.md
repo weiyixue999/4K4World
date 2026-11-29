@@ -35,12 +35,6 @@ Wenhao Hong<sup>2</sup> · Yi Wei<sup>2</sup> · Siwei Liu<sup>2</sup> · Sirui 
 
 4K4World reconstructs high-resolution, front-facing scenes from 3–9 input images, with five views preferred.
 
-## Method
-
-![4K4World framework: frustum voxel construction, resolution lifting, and error-guided refinement](support/assets/framework.png)
-
-We present 4K4World, a framework that reconstructs a 3D Gaussian scene for 4K novel-view rendering from fewer than 10 forward-facing 4K images in approximately 2 seconds. We first fuse multi-view observations in a sparse, non-uniform frustum voxel grid, reducing cross-view redundancy while allocating finer cells nearby and coarser cells farther away. We then progressively incorporate 2K and 4K image features into the fixed grid to update the Gaussian prediction and recover fine detail. Finally, a learned refiner uses differences between renderings and input images to update voxel features and correct the Gaussians. Trained only on DL3DV, 4K4World outperforms feed-forward and per-scene optimization baselines in novel-view synthesis quality across six real and synthetic datasets covering indoor and outdoor scenes.
-
 ## Let's Create Your Own 3D Photo!
 
 Capture **3–9 images (5 preferred)** to reconstruct a front-facing scene. We recommend camera optical-axis yaw angles between `-35°` and `+35°` relative to the central base view, with a total camera-yaw span of **less than 70°**.
