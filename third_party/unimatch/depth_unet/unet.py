@@ -312,8 +312,7 @@ class ResBlock(TimestepBlock):
 class AttentionBlock(nn.Module):
     """
     An attention block that allows spatial positions to attend to each other.
-    Originally ported from here, but adapted to the N-d case.
-    https://github.com/hojonathanho/diffusion/blob/1e0dceb3b3495bbe19116a5e1b3596cd0706c543/diffusion_tf/models/unet.py#L66.
+    Adapted from Jonathan Ho's spatial attention implementation to the N-d case.
     """
 
     def __init__(
@@ -385,8 +384,7 @@ class CrossAttentionBlock(nn.Module):
     """
     Corss attention conditioning
     An attention block that allows spatial positions to attend to each other.
-    Originally ported from here, but adapted to the N-d case.
-    https://github.com/hojonathanho/diffusion/blob/1e0dceb3b3495bbe19116a5e1b3596cd0706c543/diffusion_tf/models/unet.py#L66.
+    Adapted from Jonathan Ho's spatial attention implementation to the N-d case.
     """
 
     def __init__(

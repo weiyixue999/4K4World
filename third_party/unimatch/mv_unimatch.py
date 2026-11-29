@@ -11,7 +11,7 @@ from .mv_transformer import (
 from .matching import warp_with_pose_depth_candidates
 from .utils import mv_feature_add_position
 from .dpt_head import DPTHead
-from .ldm_unet.unet import UNetModel, AttentionBlock
+from .depth_unet.unet import UNetModel, AttentionBlock
 from einops import rearrange
 from .dinov2.dinov2 import DINOv2
 
