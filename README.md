@@ -50,7 +50,7 @@ Capture **3–9 images (5 preferred)** to reconstruct a front-facing scene. We r
 The camera path may follow a circular or elliptical arc, and the cameras only need to point approximately toward the same subject.
 
 > For better results, we recommend 16:9 landscape input images.
-> Although trained on landscape images, the model also works well with other aspect ratios. See the phone-captured examples: [2](examples/phone_captured_test_2), [4](examples/phone_captured_test_4), and [9](examples/phone_captured_test_9).
+> Although trained on landscape images, the model also works well with other aspect ratios. See the phone-captured examples: [1](examples/phone_captured_1), [2](examples/phone_captured_2), and [3](examples/phone_captured_3).
 
 > **Input limitation:** Off-center-cropped images are not supported in either posed or unposed mode. Please use original, uncropped images or images cropped around the original image center.
 
@@ -180,18 +180,18 @@ Add one entry under `frames` for each context image.
 
 ## Examples
 
-The selected scenes are `posed_horns`, `phone_captured_test_2`,
-`phone_captured_test_4`, `phone_captured_test_9`, `4`, `10`, and `13`.
+The selected scenes are `posed_horns` and `phone_captured_1` through
+`phone_captured_6`.
 
 ```bash
 # LLFF Horns with provided cameras
 python infer.py --input-mode posed --input examples/posed_horns --output outputs/horns_example
 
 # Phone capture: estimate cameras and retain the original rendering aspect ratio
-python infer.py --input examples/phone_captured_test_2 --output outputs/phone_example
+python infer.py --input examples/phone_captured_1 --output outputs/phone_example
 
-# Numbered scene: estimate cameras from images
-python infer.py --input examples/4 --output outputs/scene_4
+# Another scene: estimate cameras from images
+python infer.py --input examples/phone_captured_4 --output outputs/scene_4
 ```
 
 To estimate cameras once and save the same posed format:
