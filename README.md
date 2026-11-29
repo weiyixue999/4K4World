@@ -215,10 +215,6 @@ Each reconstructed scene contains:
 
 Use `--skip-video` to omit videos. `--frames 240 --fps 24` samples the same spiral path more densely and plays it over 10 seconds. Camera travel and viewing-angle ranges stay fixed. Encoding size depends on scene content and motion.
 
-## License
-
-Copyright © 2026 the 4K4World authors. Original 4K4World code and model weights are licensed under [Creative Commons Attribution-NonCommercial 4.0 International (CC BY-NC 4.0)](https://creativecommons.org/licenses/by-nc/4.0/). Non-commercial use is permitted with attribution; commercial use is not permitted under this license. See [LICENSE](LICENSE) for the full terms and [third-party notices](support/licenses/THIRD_PARTY_NOTICES.md) for separately licensed components. Example images remain subject to their source datasets' terms.
-
 ## Expand FoV
 
 Choose wider reconstruction coverage with `--fov-mode`. **Three-base merging
@@ -262,3 +258,7 @@ trained specifically for folded grids.
 
 The earlier flags remain available as aliases: `--expand_FoV 2`,
 `--folded-frustum`, and `--three-base`. Use only one mode selector at a time.
+
+## License
+
+Copyright © 2026 the 4K4World authors. Original 4K4World code and model weights are licensed under [Creative Commons Attribution-NonCommercial 4.0 International (CC BY-NC 4.0)](https://creativecommons.org/licenses/by-nc/4.0/). Non-commercial use is permitted with attribution; commercial use is not permitted under this license. See [LICENSE](LICENSE) for the full terms and [third-party notices](support/licenses/THIRD_PARTY_NOTICES.md) for separately licensed components. Example images remain subject to their source datasets' terms.
