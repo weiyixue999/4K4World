@@ -245,7 +245,7 @@ python infer.py --input /path/to/images --output outputs/folded
 # Extend the planar grid by 2x in width and height
 python infer.py --input /path/to/images --output outputs/expanded --fov-mode expand --expand-factor 2
 
-# Merge three bases; refinement iterations are always 0
+# Merge three bases; refinement iterations are always 0 to maintain feed-forward reconstruction efficiency.
 python infer.py --input /path/to/images --output outputs/three_base --fov-mode three-base
 ```
 
