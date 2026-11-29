@@ -1,9 +1,11 @@
 from __future__ import annotations
+
 from contextlib import nullcontext
 from types import SimpleNamespace
 import time
 import torch
 from gsplat import rasterization as gsplat_rasterization
+from ...utils.frustum_extent import expansion_factor, frustum_padding
 from ...models.gaussian_error_attributer import GaussianErrorAttributer
 from ...models.cuda_attribution import CudaGaussianErrorAttributer
 from ...models.multiviewfusion import scatter_mean_by_owner
@@ -94,10 +96,16 @@ class ReconstructionPipeline:
         scale_factor_mode="bounded_sigmoid",
         position_offset_range=1.0,
         opacity_mode="layered_base_delta",
+        expand_FoV=1.0,
+        folded_frustum=False,
     ):
         for model in models.values():
             model.requires_grad_(False)
             model.eval()
+        self.expand_FoV = expansion_factor(expand_FoV)
+        self.folded_frustum = bool(folded_frustum)
+        if self.folded_frustum and self.expand_FoV != 1.0:
+            raise ValueError("folded_frustum and expand_FoV cannot be combined")
         self.num_plane = int(num_plane)
         self.first_level_num_plane = int(first_level_num_plane)
         self.first_level_scale = float(first_level_scale)
@@ -211,14 +219,17 @@ class ReconstructionPipeline:
         base = image_intrinsics[
             torch.arange(batch_size, device=image_intrinsics.device), refs
         ].clone()
-        base[:, (0, 2)] *= float(self.plane_w) / float(self.image_w)
-        base[:, (1, 3)] *= float(self.plane_h) / float(self.image_h)
+        base[:, (0, 2)] *= float(self.base_plane_w) / float(self.image_w)
+        base[:, (1, 3)] *= float(self.base_plane_h) / float(self.image_h)
+        base[:, 2] += self.pad_left
+        base[:, 3] += self.pad_top
         return base
 
     def _voxel_geometry_args(self):
         return SimpleNamespace(
             plane_h=self.plane_h,
             plane_w=self.plane_w,
+            folded_frustum=self.folded_frustum,
             num_plane=self.num_plane,
             near_scale=self.near_scale,
             far_scale=self.far_scale,
@@ -461,9 +472,23 @@ class ReconstructionPipeline:
     def _set_scene_spatial_size(self, low_images, image_2k, image_4k=None):
         self.image_h, self.image_w = map(int, low_images.shape[-2:])
         divisor = {"quarter": 4, "half": 2, "full": 1}[self.frustum_plane_resolution]
-        self.plane_h = self.image_h // divisor
-        self.plane_w = self.image_w // divisor
+        self.base_plane_h = self.image_h // divisor
+        self.base_plane_w = self.image_w // divisor
+        self.pad_top, self.pad_left = frustum_padding(
+            self.base_plane_h, self.base_plane_w, self.expand_FoV
+        )
+        if getattr(self, "folded_frustum", False):
+            if self.base_plane_w % 4:
+                raise ValueError("Folded facet width must be divisible by four")
+            self.pad_top, self.pad_left = 0, self.base_plane_w
+        self.fg_model.folded_frustum = getattr(self, "folded_frustum", False)
+        self.plane_h = self.base_plane_h + 2 * self.pad_top
+        self.plane_w = self.base_plane_w + 2 * self.pad_left
         self.fg_model.configure_spatial_size(plane_h=self.plane_h, plane_w=self.plane_w)
+        self.fg_model.configure_scale_reference(
+            plane_h=self.base_plane_h, plane_w=self.base_plane_w,
+            pad_top=self.pad_top, pad_left=self.pad_left,
+        )
         self.composer.configure_spatial_size(plane_h=self.plane_h, plane_w=self.plane_w)
         self.camera_utils.configure_spatial_size(
             plane_h=self.plane_h, plane_w=self.plane_w, image_h=self.image_h, image_w=self.image_w

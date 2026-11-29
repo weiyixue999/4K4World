@@ -132,6 +132,10 @@ class Frustum4KInferenceDataset(FrustumDepth2Voxel4KDatasetBasic):
         return len(self.records)
 
     def __getitem__(self, index):
+        return self.get_scene(index)
+
+    def get_scene(self, index, base_index=None):
+        """Build a scene with an optional base, keeping the source record immutable."""
         record = self.records[index]
         frames = []
         for source in record.frames:
@@ -141,7 +145,7 @@ class Frustum4KInferenceDataset(FrustumDepth2Voxel4KDatasetBasic):
             frames.append(frame)
         selection = {
             "context_frames": frames,
-            "context_base_idx": record.base_index,
+            "context_base_idx": record.base_index if base_index is None else int(base_index),
         }
         return self.read_instance(
             {"type": self.DATASET_TYPE, "path": record.scene_dir},

@@ -13,6 +13,8 @@ from PIL import Image
 import torch
 import torch.nn.functional as F
 
+from ...utils.frustum_extent import expansion_factor, frustum_padding
+
 from .dataset_utils import (
     build_dense_world_points, build_online_render_masks,
     normalize_spherical_pose_scale, pixel_intrinsic,
@@ -59,6 +61,9 @@ class FrustumDepth2Voxel4KDatasetBasic:
         plane_downsample=1,
         center_crop_size=(512, 960),
         image_mode="resize",
+        expand_FoV=1.0,
+        folded_frustum=False,
+        voxel_plane_divisor=1,
         depth_long_side=960,
         pose_orbit_radius=4.5,
         scene_scale_ratio=10.0,
@@ -81,6 +86,13 @@ class FrustumDepth2Voxel4KDatasetBasic:
         if image_mode not in {"crop", "resize"}:
             raise ValueError(f"Unsupported image mode: {image_mode}")
         self.image_mode = image_mode
+        self.expand_FoV = expansion_factor(expand_FoV)
+        self.folded_frustum = bool(folded_frustum)
+        if self.folded_frustum and self.expand_FoV != 1.0:
+            raise ValueError("folded_frustum and expand_FoV cannot be combined")
+        self.voxel_plane_divisor = int(voxel_plane_divisor)
+        if self.voxel_plane_divisor not in (1, 2, 4):
+            raise ValueError("voxel_plane_divisor must be 1, 2 or 4")
         self.depth_long_side = int(depth_long_side)
         if self.depth_long_side < 32:
             raise ValueError("depth_long_side must be at least 32")
@@ -346,11 +358,15 @@ class FrustumDepth2Voxel4KDatasetBasic:
                 frame["c2w"][:3, 3] *= np.float32(depth_pose_scale)
 
         c2w = np.stack([frame["c2w"] for frame in frames])
+        base_h, base_w = (int(n) // self.voxel_plane_divisor for n in low_images.shape[-2:])
+        top, left = frustum_padding(base_h, base_w, self.expand_FoV)
         points, frustum_mask = build_dense_world_points(
             depths,
             depth_intrinsics,
             c2w,
             frames[base_index]["normalized_intrinsic"],
+            folded_frustum=self.folded_frustum,
+            bounds=(-left / base_w, 1 + left / base_w, -top / base_h, 1 + top / base_h),
         )
         render_masks = build_online_render_masks(
             frustum_mask, image_h=low_images.shape[-2], image_w=low_images.shape[-1]
@@ -390,6 +406,7 @@ class FrustumDepth2Voxel4KDatasetBasic:
                 render_masks.float(), scale_factor=2, mode="nearest"
             ).bool(),
             "x_image_paths": [str(frame["image_path"]) for frame in frames],
+            "x_world_scale": torch.tensor(pose_scale * depth_pose_scale * scene_scale, dtype=torch.float32),
             "x_scene_scale": torch.tensor(scene_scale, dtype=torch.float32),
             "x_pose_scale": torch.tensor(pose_scale, dtype=torch.float32),
         }

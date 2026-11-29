@@ -201,7 +201,9 @@ class CameraUtils:
         transition_pitch_degrees=5.0,
         exit_pitch_degrees=-3.0,
     ):
-        """Generate the three-stage spiral trajectory, starting and ending at the base."""
+        """Sample a fixed three-stage path; frame count changes duration only."""
+        if frame_count < 2:
+            raise ValueError("frame_count must be at least 2")
         dtype, device = c2ws.dtype, c2ws.device
         base = c2ws[int(base_index)]
         poses = torch.linalg.inv(base).unsqueeze(0) @ c2ws
@@ -245,24 +247,20 @@ class CameraUtils:
         join_tangent = 2.0 * math.pi * (0.2 / 0.6) * lateral_radius
         max_yaw = math.radians(float(transition_yaw_degrees))
         transition_power = None
+        # Choose the curve independently of output sampling density.
+        check_t = torch.linspace(0.0, 1.0, 4097, device=device, dtype=dtype)
+        check_axial = 1.0 + (far_scale - 1.0) * (0.5 - 0.5 * torch.cos(math.pi * check_t))
         for power in range(2, 17):
-            enter_shape = -enter_t.pow(power) * (1.0 - enter_t)
-            leave_shape = leave_t * (1.0 - leave_t).pow(power)
-            ratios = torch.cat(
-                [
-                    (join_tangent * enter_shape).abs()
-                    / (focus_depth * axial_scale[enter]).clamp_min(torch.finfo(dtype).eps),
-                    (join_tangent * leave_shape).abs()
-                    / (focus_depth * axial_scale[leave]).clamp_min(torch.finfo(dtype).eps),
-                ]
-            )
+            ratios = (join_tangent * check_t.pow(power) * (1.0 - check_t)).abs() / (
+                focus_depth * check_axial
+            ).clamp_min(torch.finfo(dtype).eps)
             if float(torch.atan(ratios.max())) <= max_yaw + 1e-7:
                 transition_power = power
                 break
         if transition_power is None:
             raise RuntimeError("Cannot satisfy transition yaw bound with power <= 16")
-        horizontal_offset[enter] = join_tangent * enter_shape
-        horizontal_offset[leave] = join_tangent * leave_shape
+        horizontal_offset[enter] = join_tangent * (-enter_t.pow(transition_power) * (1.0 - enter_t))
+        horizontal_offset[leave] = join_tangent * (leave_t * (1.0 - leave_t).pow(transition_power))
         transition_pitch = math.radians(float(transition_pitch_degrees))
         vertical_offset[enter] = -(
             focus_depth

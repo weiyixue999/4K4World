@@ -218,6 +218,13 @@ class FGModel(GaussianModel):
                 f"plane_h and plane_w must be positive, got {self.plane_h}x{self.plane_w}"
             )
 
+    def configure_scale_reference(self, *, plane_h, plane_w, pad_top=0, pad_left=0):
+        """Keep the learned covariance basis fixed when extending grid bounds."""
+        self.scale_plane_h = int(plane_h)
+        self.scale_plane_w = int(plane_w)
+        self.scale_pad_top = int(pad_top)
+        self.scale_pad_left = int(pad_left)
+
     def set_scene_plane_geometry(self, intrinsic):
         """Set this scene's plane intrinsic and, when requested, its depths.
 
@@ -298,12 +305,14 @@ class FGModel(GaussianModel):
             self.K_plane[1, 2],
         )
         z = self.interp_plane_depth(s, self.planes_depth)
-        u = (w - cx) / fx
-        v = (h - cy) / fy
-        X = u * z
-        Y = v * z
-        Z = z
-        xyz = torch.stack([X, Y, Z], dim=1)
+        if getattr(self, "folded_frustum", False):
+            from .folded import unproject
+
+            xyz = unproject(z, h, w, torch.stack([fx, fy, cx, cy]), self.plane_w // 3)
+        else:
+            x = (w - cx) / fx * z
+            y = (h - cy) / fy * z
+            xyz = torch.stack([x, y, z], dim=1)
         sh_channels = 3 * (int(sh_degree) + 1) ** 2
         required_channels = sh_channels + 1 + 3 + 4
         if f.shape[-1] < required_channels:
@@ -331,6 +340,26 @@ class FGModel(GaussianModel):
             self._covariance_precomp = self._unproject_covariance(
                 scale_parameters, rotation_parameters, fx, fy, cx, cy
             )
+            if getattr(self, "folded_frustum", False):
+                from .folded import facet_parameters, rotation
+                width = self.plane_w // 3
+                _, _, _, _, _, angles, centers = facet_parameters(torch.stack([fx, fy, cx, cy]), width)
+                tile = torch.div(w, width, rounding_mode="floor").long().clamp(0, 2)
+                for index in (0, 2):
+                    chosen = tile == index
+                    if not bool(chosen.any()):
+                        continue
+                    local = self._unproject_covariance(
+                        scale_parameters[chosen], rotation_parameters[chosen],
+                        fx, fy, centers[index] + self.scale_pad_left, cy,
+                    )
+                    matrix = self._covariance6_to_matrix(local)
+                    r = rotation(angles[index])
+                    matrix = r @ matrix @ r.T
+                    self._covariance_precomp[chosen] = torch.stack([
+                        matrix[:, 0, 0], matrix[:, 0, 1], matrix[:, 0, 2],
+                        matrix[:, 1, 1], matrix[:, 1, 2], matrix[:, 2, 2],
+                    ], dim=-1)
             self._scaling = None
             self._rotation = None
         else:
@@ -375,10 +404,14 @@ class FGModel(GaussianModel):
         cx = torch.as_tensor(cx, device=scales.device, dtype=scales.dtype)
         cy = torch.as_tensor(cy, device=scales.device, dtype=scales.dtype)
         linear = torch.zeros((3, 3), device=scales.device, dtype=scales.dtype)
-        linear[0, 0] = float(self.plane_w) / (2.0 * fx)
-        linear[0, 2] = (float(self.plane_w) * 0.5 - cx) / fx
-        linear[1, 1] = float(self.plane_h) / (2.0 * fy)
-        linear[1, 2] = (float(self.plane_h) * 0.5 - cy) / fy
+        width = getattr(self, "scale_plane_w", self.plane_w)
+        height = getattr(self, "scale_plane_h", self.plane_h)
+        cx = cx - getattr(self, "scale_pad_left", 0)
+        cy = cy - getattr(self, "scale_pad_top", 0)
+        linear[0, 0] = float(width) / (2.0 * fx)
+        linear[0, 2] = (float(width) * 0.5 - cx) / fx
+        linear[1, 1] = float(height) / (2.0 * fy)
+        linear[1, 2] = (float(height) * 0.5 - cy) / fy
         linear[2, 2] = 1.0
         covariance_3d = linear @ covariance_ndc @ linear.transpose(-1, -2)
         return torch.stack(
@@ -637,8 +670,10 @@ class FG_Composer:
         planes_depth = self.planes_depth.to(device=geo_feats.device, dtype=geo_feats.dtype)
         plane_s = coords[:, 0]
         depth = FGModel.interp_plane_depth(plane_s, planes_depth)
-        scale_ndc_x = depth * (2.0 * self.pixel_coverage / float(self.plane_w))
-        scale_ndc_y = depth * (2.0 * self.pixel_coverage / float(self.plane_h))
+        width = getattr(self.fg_model, "scale_plane_w", self.plane_w)
+        height = getattr(self.fg_model, "scale_plane_h", self.plane_h)
+        scale_ndc_x = depth * (2.0 * self.pixel_coverage / float(width))
+        scale_ndc_y = depth * (2.0 * self.pixel_coverage / float(height))
         if self.axial_scale_mode == "first_interval":
             first_interval = (planes_depth[0, 1] - planes_depth[0, 0]).abs()
             scale_ndc_z = torch.full_like(

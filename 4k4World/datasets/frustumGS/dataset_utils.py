@@ -299,7 +299,9 @@ def filter_pi3x_depth_confidence(
     return filtered
 
 
-def build_dense_world_points(depths, intrinsics, c2ws, base_normalized_intrinsic):
+def build_dense_world_points(
+    depths, intrinsics, c2ws, base_normalized_intrinsic, *, bounds=(0.0, 1.0, 0.0, 1.0), folded_frustum=False
+):
     """Back-project depth maps and keep only points inside the base frustum.
 
     Returns:
@@ -308,9 +310,17 @@ def build_dense_world_points(depths, intrinsics, c2ws, base_normalized_intrinsic
         frustum_mask:
             ``[V,Hd,Wd,1]`` bool mask of valid depth and base-frustum membership.
     """
+    u_min, u_max, v_min, v_max = bounds
     all_points = []
     all_masks = []
     base_fx, base_fy, base_cx, base_cy = base_normalized_intrinsic
+    if folded_frustum:
+        from ...representations.frustumgs.folded import project
+
+        # Unit-width facets: the central principal point is shifted by one facet.
+        folded_intrinsic = torch.tensor(
+            [base_fx, base_fy, base_cx + 1, base_cy], dtype=torch.float32
+        )
     for depth, intrinsic, c2w in zip(depths, intrinsics, c2ws):
         height, width = depth.shape
         fx, fy, cx, cy = intrinsic
@@ -330,19 +340,24 @@ def build_dense_world_points(depths, intrinsics, c2ws, base_normalized_intrinsic
             axis=-1,
         )
         world = camera @ c2w[:3, :3].T + c2w[:3, 3]
-        world_z = world[..., 2]
-        z_safe = np.maximum(world_z, 1e-8)
-        u_norm = base_fx * world[..., 0] / z_safe + base_cx
-        v_norm = base_fy * world[..., 1] / z_safe + base_cy
-        keep = (
-            valid_depth
-            & np.isfinite(world).all(axis=-1)
-            & (world_z > 0)
-            & (u_norm >= 0)
-            & (u_norm < 1)
-            & (v_norm >= 0)
-            & (v_norm < 1)
-        )
+        if folded_frustum:
+            _, row, _, inside = project(torch.from_numpy(world), folded_intrinsic, 1)
+            row = row.numpy()
+            keep = valid_depth & inside.numpy() & (row >= 0) & (row < 1)
+        else:
+            world_z = world[..., 2]
+            z_safe = np.maximum(world_z, 1e-8)
+            u_norm = base_fx * world[..., 0] / z_safe + base_cx
+            v_norm = base_fy * world[..., 1] / z_safe + base_cy
+            keep = (
+                valid_depth
+                & np.isfinite(world).all(axis=-1)
+                & (world_z > 0)
+                & (u_norm >= u_min)
+                & (u_norm < u_max)
+                & (v_norm >= v_min)
+                & (v_norm < v_max)
+            )
         world[~keep] = 0
         all_points.append(world.astype(np.float32))
         all_masks.append(keep[..., None])

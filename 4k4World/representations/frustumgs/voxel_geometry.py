@@ -10,6 +10,7 @@ from __future__ import annotations
 import torch
 
 from .utils import PlaneSampler
+from .folded import project as folded_project, unproject as folded_unproject
 
 
 def build_planes_depth(args, device, plane_intrinsic=None):
@@ -76,10 +77,15 @@ def points_to_voxels(points, normalized_intrinsic, planes_depth, args):
     cx = intrinsic[0, 2] * args.plane_w
     cy = intrinsic[1, 2] * args.plane_h
 
-    depth = points[:, 2]
-    finite_depth = torch.isfinite(depth) & (depth > 1e-6)
-    finite_points = points[finite_depth]
-    depth = finite_points[:, 2].contiguous()
+    folded = getattr(args, "folded_frustum", False)
+    if folded:
+        depth, projected_row, projected_col, finite_depth = folded_project(
+            points, torch.stack([fx, fy, cx, cy]), args.plane_w // 3
+        )
+    else:
+        depth = points[:, 2]
+        finite_depth = torch.isfinite(depth) & (depth > 1e-6)
+    depth = depth[finite_depth].contiguous()
 
     sorted_depth, sorted_indices = torch.sort(planes_depth)
     insertion = torch.searchsorted(sorted_depth, depth).clamp(0, sorted_depth.numel() - 1)
@@ -91,8 +97,13 @@ def points_to_voxels(points, normalized_intrinsic, planes_depth, args):
         right,
     )
     plane = sorted_indices[nearest].long()
-    col = torch.round(finite_points[:, 0] / depth * fx + cx).long()
-    row = torch.round(finite_points[:, 1] / depth * fy + cy).long()
+    if folded:
+        col = torch.round(projected_col[finite_depth]).long()
+        row = torch.round(projected_row[finite_depth]).long()
+    else:
+        finite_points = points[finite_depth]
+        col = torch.round(finite_points[:, 0] / depth * fx + cx).long()
+        row = torch.round(finite_points[:, 1] / depth * fy + cy).long()
     inside = (
         (plane >= 0)
         & (plane < args.num_plane)
@@ -127,6 +138,8 @@ def voxel_coords_to_xyz(
     row = coords[:, 1].float()
     col = coords[:, 2].float()
     depth = planes_depth[plane]
+    if getattr(args, "folded_frustum", False):
+        return folded_unproject(depth, row, col, torch.stack([fx, fy, cx, cy]), args.plane_w // 3)
     x = (col - cx) / fx.clamp_min(1e-8) * depth
     y = (row - cy) / fy.clamp_min(1e-8) * depth
     return torch.stack([x, y, depth], dim=1).float()

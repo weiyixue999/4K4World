@@ -362,11 +362,16 @@ class DepthPointVoxelFeatureSampler:
         local even across the hybrid plane-depth transition.
         """
         intrinsic = plane_intrinsic.to(device=points.device, dtype=torch.float32)
-        fx, fy, cx, cy = intrinsic.unbind(dim=0)
-        z = points[:, 2]
+        if getattr(args, "folded_frustum", False):
+            from ...representations.frustumgs.folded import project
+
+            z, continuous_row, continuous_col, _ = project(points, intrinsic, args.plane_w // 3)
+        else:
+            fx, fy, cx, cy = intrinsic.unbind(dim=0)
+            z = points[:, 2]
+            continuous_col = points[:, 0] / z * fx + cx
+            continuous_row = points[:, 1] / z * fy + cy
         center_shift = float(getattr(args, "voxel_center_offset", 0.0))
-        continuous_col = points[:, 0] / z * fx + cx
-        continuous_row = points[:, 1] / z * fy + cy
         delta_col = continuous_col - (coords[:, 2].float() + center_shift)
         delta_row = continuous_row - (coords[:, 1].float() + center_shift)
         planes = build_planes_depth(args, points.device, plane_intrinsic)
@@ -602,6 +607,7 @@ class DepthPointVoxelFeatureSampler:
         return SimpleNamespace(
             plane_h=int(pipeline.plane_h),
             plane_w=int(pipeline.plane_w),
+            folded_frustum=getattr(pipeline, "folded_frustum", False),
             num_plane=int(pipeline.num_plane),
             near_scale=float(getattr(pipeline, "near_scale", 1.0)),
             far_scale=float(pipeline.far_scale),

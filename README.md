@@ -26,7 +26,8 @@ Wenhao Hong<sup>2</sup> · Yi Wei<sup>2</sup> · Siwei Liu<sup>2</sup> · Sirui 
 
 ## TODO
 
-- [ ] Expand the frustum to support reconstruction over a wider field of view.
+- [x] Expand the frustum to support reconstruction over a wider field of view.
+- [ ] Support any trajectory.
 - [ ] Release the staged training code and reproducible training configurations.
 - [x] Add a dedicated CUDA implementation for the error-refinement attribution path.
 - [x] Release the inference code and model weights.
@@ -120,8 +121,12 @@ python infer.py \
 | `--image-mode` | `resize` | `resize`: retain the full image, stretch for reconstruction and render at the original aspect ratio; `crop`: centered 1.875:1 crop |
 | `--pose-model` | `colmap` | Camera estimator: COLMAP with automatic DA3 fallback, or directly `da3` / `pi3x` |
 | `--depth-model` | `unimatch` | Online depth model: `unimatch`, `da3`, or `pi3x` |
-| `--iterations` | config: 4K `2`, 2K `0` | Error-refinement iterations; valid values are `0`, `1`, `2`, and `3` |
+| `--iterations` | config: 4K `2`, 2K `0` | Error-refinement iterations: `0`, `1`, `2`, or `3`; `three-base` always uses `0`, even if another value is supplied |
 | `--base` | automatic | Base-image path or filename; otherwise select the median-yaw camera |
+| `--fov-mode` | `folded` | `none`, `expand`, `folded`, or `three-base`; see [Expand FoV](#expand-fov) |
+| `--expand-factor` | `1.5` | Width/height multiplier for `expand` mode |
+| `--frames` | `120` | Video frame count; use `240` for a 10-second video at 24 FPS |
+| `--fps` | `24` | Video playback frame rate |
 
 ## Posed input
 
@@ -213,8 +218,49 @@ Each reconstructed scene contains:
 - `spiral.mp4` around the selected base view;
 - an `inference.json` runtime summary.
 
-Use `--skip-video` to omit videos.
+Use `--skip-video` to omit videos. `--frames 240 --fps 24` samples the same spiral path more densely and plays it over 10 seconds. Camera travel and viewing-angle ranges stay fixed. Encoding size depends on scene content and motion.
 
 ## License
 
 Copyright © 2026 the 4K4World authors. Original 4K4World code and model weights are licensed under [Creative Commons Attribution-NonCommercial 4.0 International (CC BY-NC 4.0)](https://creativecommons.org/licenses/by-nc/4.0/). Non-commercial use is permitted with attribution; commercial use is not permitted under this license. See [LICENSE](LICENSE) for the full terms and [third-party notices](support/licenses/THIRD_PARTY_NOTICES.md) for separately licensed components. Example images remain subject to their source datasets' terms.
+
+## Expand FoV
+
+Choose wider reconstruction coverage with `--fov-mode`. **Three folded facets
+(`folded`) are enabled by default.** Use `--fov-mode none` for the original
+single-frustum behavior. Input images and output rendering FoV stay unchanged.
+
+![Three ways to extend reconstruction coverage](support/assets/expand-fov.svg)
+
+| Mode | How it works | Inference runs |
+|---|---|---:|
+| `expand` | Extend the original grid in width and height, preserving cell geometry and depth planes. `--expand-factor 2` gives `1920 × 1024 × 402` from `960 × 512 × 402`. Padding is aligned to multiples of four cells. | 1 |
+| `folded` (default) | Hinge a perspective facet onto each side of the original frustum. The three connected facets form one `2880 × 512 × 402` sparse grid. | 1 |
+| `three-base` | Infer from the middle and two endpoint views, using all input images each time. Keep the middle Gaussians, then add left Gaussians outside the middle frustum, then right Gaussians outside both earlier frusta. | 3 |
+
+```bash
+# Default: three folded facets
+python infer.py --input /path/to/images --output outputs/folded
+
+# Extend the planar grid by 2x in width and height
+python infer.py --input /path/to/images --output outputs/expanded --fov-mode expand --expand-factor 2
+
+# Merge three bases; refinement iterations are always 0
+python infer.py --input /path/to/images --output outputs/three_base --fov-mode three-base
+```
+
+`three-base` requires at least three views and selects bases by horizontal
+viewing angle; it cannot be combined with `--base`. Gaussian centers are filtered
+against each earlier frustum's image bounds and near/far planes, without an
+occlusion test. Positions, scales, covariances and directional colors are aligned
+to the middle camera before merging. `inference.json` records the mode, effective
+iterations and per-base retention counts.
+
+These modes use the existing weights. Wider coverage still requires observations
+in the input views. Folded mode requires the principal point inside the image,
+a facet width divisible by four, and angular coverage that does not wrap behind
+the camera. Its seams are geometrically continuous, but the network has not been
+trained specifically for folded grids.
+
+The earlier flags remain available as aliases: `--expand_FoV 2`,
+`--folded-frustum`, and `--three-base`. Use only one mode selector at a time.

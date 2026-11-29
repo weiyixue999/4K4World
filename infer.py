@@ -60,6 +60,29 @@ def reconstruct(engine, batch):
     return prediction
 
 
+def configure_fov(args, pipeline):
+    """Resolve the CLI mode and keep dataset/pipeline geometry in agreement."""
+    factor = getattr(args, "expand_FoV", None)
+    mode = getattr(args, "fov_mode", None)
+    if mode is None:
+        if getattr(args, "three_base", False):
+            mode = "three-base"
+        elif factor is not None:
+            mode = "none" if factor == 1 else "expand"
+        else:
+            mode = "folded"
+    if mode == "three-base" and args.base:
+        raise ValueError("three-base selects its own middle and endpoint views; omit --base")
+    pipeline["folded_frustum"] = mode == "folded"
+    pipeline["expand_FoV"] = (
+        factor if factor is not None else getattr(args, "expand_factor", 1.5)
+    ) if mode == "expand" else 1.0
+    if mode == "three-base":
+        pipeline["refinement_iterations"] = 0
+        print("[three-base] Refinement iterations fixed to 0 for all three runs", flush=True)
+    return mode
+
+
 def run(args, scene_path):
     config = load_config(args.config)
     if args.iterations is not None:
@@ -67,6 +90,13 @@ def run(args, scene_path):
     config["pipeline"]["use_multiview_feature"] = args.depth_model == "unimatch"
     geometry = dataset_args(config, args.depth_model)
     geometry["image_mode"] = args.image_mode
+    fov_mode = configure_fov(args, config["pipeline"])
+    three_base = fov_mode == "three-base"
+    geometry["folded_frustum"] = config["pipeline"]["folded_frustum"]
+    geometry["expand_FoV"] = config["pipeline"]["expand_FoV"]
+    geometry["voxel_plane_divisor"] = {"quarter": 4, "half": 2, "full": 1}[
+        config["pipeline"].get("frustum_plane_resolution", "full")
+    ]
     dataset = Frustum4KInferenceDataset(
         scene_path,
         depth_model=args.depth_model,
@@ -81,8 +111,14 @@ def run(args, scene_path):
         print(f"[scene] {record.scene_id}", flush=True)
         if args.input_mode == "posed":
             print(f"[1/4] Pose estimation: skipped (provided poses, {record.pose_estimator})", flush=True)
-        batch = recursive_to_device(dataset.collate_fn([dataset[index]]), "cuda")
-        prediction = reconstruct(engine, batch)
+        if three_base:
+            reconstruct_three_bases = import_module("4k4World.pipeline.multi_base").reconstruct_three_bases
+            batch, reconstruction = reconstruct_three_bases(engine, dataset, index, reconstruct)
+        else:
+            batch = recursive_to_device(dataset.collate_fn([dataset[index]]), "cuda")
+            prediction = reconstruct(engine, batch)
+            reconstruction = dict(voxels=len(prediction.raw.feats), iterations=prediction.refinement_iterations)
+            del prediction
         output = args.output / record.scene_id
         output.mkdir(exist_ok=True)
         engine.fg_model.save_ply(str(output / "gaussians.ply"))
@@ -127,9 +163,13 @@ def run(args, scene_path):
         torch.cuda.synchronize()
         row = {
             "scene": record.scene_id,
-            "base_image": record.frames[record.base_index]["original_filename"],
-            "voxels": len(prediction.raw.feats),
-            "iterations": prediction.refinement_iterations,
+            "base_image": record.frames[base]["original_filename"],
+            **reconstruction,
+            "fov_mode": fov_mode,
+            "expand_FoV": engine.expand_FoV,
+            "folded_frustum": engine.folded_frustum,
+            "voxel_resolution_whd": [engine.plane_w, engine.plane_h, engine.num_plane],
+            "voxel_padding_ltrb": [engine.pad_left, engine.pad_top, engine.pad_left, engine.pad_top],
             "image_hw": [height, width],
             "pose_model": record.pose_estimator,
             "depth_model": args.depth_model,
@@ -138,12 +178,12 @@ def run(args, scene_path):
             "seconds": time.perf_counter() - start,
         }
         attributer = engine.error_attributer
-        if prediction.refinement_iterations and hasattr(attributer, "last_scene_backend"):
+        if reconstruction["iterations"] and hasattr(attributer, "last_scene_backend"):
             row["error_attribution_backend"] = attributer.last_scene_backend
             row["error_attribution_cnn_batch"] = attributer.last_scene_cnn_batch
         records.append(row)
         print(json.dumps(row), flush=True)
-        del prediction, batch
+        del batch
         torch.cuda.empty_cache()
     (args.output / "inference.json").write_text(json.dumps(records, indent=2) + "\n")
 
@@ -162,9 +202,22 @@ def main():
     parser.add_argument("--depth-model", choices=["unimatch", "pi3x", "da3"], default="unimatch")
     parser.add_argument(
         "--iterations", type=int, choices=range(4), default=None,
-        help="Error-refinement iterations; defaults to the config (4K: 2, 2K: 0)",
+        help="Refinement iterations (4K: 2, 2K: 0); three-base always overrides this to 0",
     )
     parser.add_argument("--base", help="Optional base-image path; default is the median-yaw view")
+    modes = parser.add_mutually_exclusive_group()
+    modes.add_argument(
+        "--fov-mode", choices=["none", "expand", "folded", "three-base"],
+        help="Voxel coverage mode (default: folded); three-base always uses iterations=0",
+    )
+    parser.add_argument("--expand-factor", type=float, default=1.5,
+                        help="Width/height multiplier for --fov-mode expand (default: 1.5)")
+    modes.add_argument(
+        "--expand_FoV", "--expand-fov", type=float, nargs="?", const=1.5,
+        help="Alias for expand mode with this factor; factor 1 disables expansion",
+    )
+    modes.add_argument("--folded-frustum", action="store_true", help="Alias for --fov-mode folded")
+    modes.add_argument("--three-base", action="store_true", help="Alias for --fov-mode three-base")
     parser.add_argument("--frames", type=int, default=120)
     parser.add_argument("--fps", type=int, default=24)
     parser.add_argument("--threads", type=int, default=4)

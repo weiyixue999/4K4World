@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="450" viewBox="0 0 1200 450" role="img" aria-labelledby="title desc">
+<title id="title">Three reconstruction coverage modes</title><desc id="desc">Planar expansion preserves the central cells; folded facets share an optical center; three-base inference merges separate camera frusta with middle-first priority.</desc>
+<rect width="1200" height="450" rx="16" fill="#f8fafc"/>
+<style>text {font-family:Arial,sans-serif;fill:#172554} .heading {font-size:22px;font-weight:bold} .body {font-size:15px} .small {font-size:13px;fill:#475569}</style>
+<polyline points="400.00,25.00 400.00,425.00" stroke="#cbd5e1" stroke-width="1.5" fill="none"/>
+<polyline points="800.00,25.00 800.00,425.00" stroke="#cbd5e1" stroke-width="1.5" fill="none"/>
+<text x="200" y="45" text-anchor="middle" class="heading">1. Planar expansion</text>
+<text x="200" y="74" text-anchor="middle" class="body">Same cells, wider bounds</text>
+<text x="600" y="45" text-anchor="middle" class="heading">2. Folded facets</text>
+<text x="600" y="74" text-anchor="middle" class="body">Shared center, connected edges</text>
+<text x="1000" y="45" text-anchor="middle" class="heading">3. Three bases</text>
+<text x="1000" y="74" text-anchor="middle" class="body">Separate cameras, priority merge</text>
+<polyline points="200.00,315.00 45.00,125.00 355.00,125.00 200.00,315.00" stroke="#0f766e" stroke-width="2" fill="#ccfbf1"/>
+<polyline points="200.00,315.00 122.50,125.00 277.50,125.00 200.00,315.00" stroke="#2563eb" stroke-width="2" fill="#dbeafe"/>
+<polyline points="161.25,267.50 238.75,267.50" stroke="#64748b" stroke-width="1.5" fill="none"/>
+<polyline points="122.50,220.00 277.50,220.00" stroke="#64748b" stroke-width="1.5" fill="none"/>
+<polyline points="83.75,172.50 316.25,172.50" stroke="#64748b" stroke-width="1.5" fill="none"/>
+<polyline points="45.00,125.00 355.00,125.00" stroke="#64748b" stroke-width="1.5" fill="none"/>
+<polyline points="200.00,315.00 83.75,125.00" stroke="#64748b" stroke-width="1.5" fill="none"/>
+<polyline points="200.00,315.00 161.25,125.00" stroke="#64748b" stroke-width="1.5" fill="none"/>
+<polyline points="200.00,315.00 200.00,125.00" stroke="#64748b" stroke-width="1.5" fill="none"/>
+<polyline points="200.00,315.00 238.75,125.00" stroke="#64748b" stroke-width="1.5" fill="none"/>
+<polyline points="200.00,315.00 316.25,125.00" stroke="#64748b" stroke-width="1.5" fill="none"/>
+<circle cx="200" cy="315" r="5" fill="#0f172a"/>
+<text x="200" y="346" text-anchor="middle" class="small">Original cells stay fixed</text>
+<text x="200" y="378" text-anchor="middle" class="body">2x width + 2x height; same depth</text>
+<text x="200" y="405" text-anchor="middle" class="small">One inference</text>
+<polyline points="600.00,315.00 450.00,276.00 535.00,175.00 600.00,315.00" stroke="#0f766e" stroke-width="2" fill="#ccfbf1"/>
+<polyline points="600.00,315.00 535.00,175.00 665.00,175.00 600.00,315.00" stroke="#2563eb" stroke-width="2" fill="#dbeafe"/>
+<polyline points="600.00,315.00 665.00,175.00 750.00,276.00 600.00,315.00" stroke="#0f766e" stroke-width="2" fill="#ccfbf1"/>
+<polyline points="562.50,305.25 583.75,280.00 616.25,280.00 637.50,305.25" stroke="#64748b" stroke-width="1.5" fill="none"/>
+<polyline points="525.00,295.50 567.50,245.00 632.50,245.00 675.00,295.50" stroke="#64748b" stroke-width="1.5" fill="none"/>
+<polyline points="487.50,285.75 551.25,210.00 648.75,210.00 712.50,285.75" stroke="#64748b" stroke-width="1.5" fill="none"/>
+<polyline points="450.00,276.00 535.00,175.00 665.00,175.00 750.00,276.00" stroke="#64748b" stroke-width="1.5" fill="none"/>
+<polyline points="600.00,315.00 492.50,225.50" stroke="#64748b" stroke-width="1.5" fill="none"/>
+<polyline points="600.00,315.00 600.00,175.00" stroke="#64748b" stroke-width="1.5" fill="none"/>
+<polyline points="600.00,315.00 707.50,225.50" stroke="#64748b" stroke-width="1.5" fill="none"/>
+<circle cx="600" cy="315" r="5" fill="#0f172a"/>
+<text x="600" y="346" text-anchor="middle" class="small">DEFAULT</text>
+<text x="600" y="378" text-anchor="middle" class="body">Three horizontal facets; same depth</text>
+<text x="600" y="405" text-anchor="middle" class="small">One inference</text>
+<polyline points="1070.00,315.00 960.00,125.00 1170.00,145.00 1070.00,315.00" stroke="#a16207" stroke-width="2" fill="#fde68a"/>
+<polyline points="930.00,315.00 830.00,145.00 1040.00,125.00 930.00,315.00" stroke="#0f766e" stroke-width="2" fill="#99f6e4"/>
+<polyline points="1000.00,315.00 900.00,125.00 1100.00,125.00 1000.00,315.00" stroke="#2563eb" stroke-width="2" fill="#bfdbfe"/>
+<circle cx="930" cy="315" r="5" fill="#0f172a"/>
+<text x="930" y="342" text-anchor="middle" class="small">Left</text>
+<circle cx="1000" cy="315" r="5" fill="#0f172a"/>
+<text x="1000" y="342" text-anchor="middle" class="small">Middle</text>
+<circle cx="1070" cy="315" r="5" fill="#0f172a"/>
+<text x="1070" y="342" text-anchor="middle" class="small">Right</text>
+<text x="1000" y="378" text-anchor="middle" class="body">Keep: Middle → Left → Right</text>
+<text x="1000" y="405" text-anchor="middle" class="small">Three inferences; iterations = 0</text>
+</svg>
