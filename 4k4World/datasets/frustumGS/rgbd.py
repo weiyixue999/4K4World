@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from concurrent.futures import ThreadPoolExecutor
-from contextlib import nullcontext
+from contextlib import contextmanager, nullcontext
 import importlib
 import math
 import time
@@ -216,7 +216,35 @@ class FrustumDepth2Voxel4KDatasetBasic:
             _pixel_scale(low_k, 4),
         )
 
+    @contextmanager
+    def cache_scene_inputs(self):
+        """Reuse images and UniMatch depth within one multi-base reconstruction."""
+        self._image_cache = {}
+        self._depth_cache = {}
+        try:
+            yield
+        finally:
+            self._image_cache = None
+            self._depth_cache = None
+
     def _load_images(self, frames, base_index):
+        cache = getattr(self, "_image_cache", None)
+        if cache is None:
+            return self._load_images_uncached(frames, base_index)
+        with Image.open(frames[base_index]["image_4k_path"]) as image:
+            scale = self.depth_long_side / max(image.size)
+            canvas = tuple(max(32, math.ceil(n * scale / 32 - 1e-8) * 32) for n in image.size)
+        key = (tuple(str(f["image_4k_path"]) for f in frames), canvas)
+        if key not in cache:
+            loaded = self._load_images_uncached(frames, base_index)
+            cache[key] = loaded, [f["normalized_intrinsic"].copy() for f in frames]
+        loaded, intrinsics = cache[key]
+        for frame, intrinsic in zip(frames, intrinsics):
+            frame["normalized_intrinsic"] = intrinsic.copy()
+        pyramid, native = loaded
+        return dict(pyramid), native
+
+    def _load_images_uncached(self, frames, base_index):
         """Crop: estimate aligned depth. Resize: retain native-aspect depth."""
         if self.image_mode == "resize":
             with Image.open(frames[base_index]["image_4k_path"]) as base:
@@ -299,6 +327,20 @@ class FrustumDepth2Voxel4KDatasetBasic:
             )
         return depth, confidence, multiview_feature, pose_scale
 
+    def _scene_depth(self, images, intrinsics, frames, base_index, pose_scale):
+        cache = getattr(self, "_depth_cache", None)
+        if cache is None or self.depth_source != "unimatch":
+            return self._estimate_depth(images, intrinsics, frames, base_index)
+        key = (tuple(str(f["image_4k_path"]) for f in frames),
+               tuple(images.shape), intrinsics.tobytes())
+        if key not in cache:
+            cache[key] = self._estimate_depth(images, intrinsics, frames, base_index), pose_scale
+        result, reference_scale = cache[key]
+        depth, confidence, features, depth_pose_scale = result
+        # All bases share the same physical depths. Only their length unit changes.
+        ratio = np.float32(pose_scale / reference_scale)
+        return depth * ratio, confidence, features, depth_pose_scale
+
     @staticmethod
     def _warp_depth(depth, confidence, multiview, valid_canvas, theta, size):
         """Apply the RGB transform without mixing invalid/padded depth into valid pixels."""
@@ -343,8 +385,8 @@ class FrustumDepth2Voxel4KDatasetBasic:
             f"{len(frames)} views, {native.shape[-1]}x{native.shape[-2]})",
             flush=True,
         )
-        depths, confidence, multiview_feature, depth_pose_scale = self._estimate_depth(
-            native, native_k, frames, base_index
+        depths, confidence, multiview_feature, depth_pose_scale = self._scene_depth(
+            native, native_k, frames, base_index, pose_scale
         )
         print(f"[2/4] Depth estimation: done ({time.perf_counter() - start:.2f}s)", flush=True)
         low_images, image_intrinsics = pyramid["low"], pyramid["low_k"]

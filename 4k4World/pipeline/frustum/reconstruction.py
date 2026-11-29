@@ -643,7 +643,7 @@ class ReconstructionPipeline:
                 current, residual = self.models["gaussian_error_voxel_refiner"](
                     current, error, return_residual=True
                 )
-        final_raw = self.models["image_4k_gaussian_head"](current)
+        final_raw = self.models["image_4k_gaussian_head"](current) if iterations else backbone.raw
         if not torch.equal(final_raw.coords, backbone.observations.coords):
             raise RuntimeError("4K error refinement changed sparse row alignment")
         if iterations:

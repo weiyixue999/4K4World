@@ -665,6 +665,7 @@ class SourcePointFeatureSampler:
             raise ValueError("local and context backends must own different feature models")
         self.local_backend = local_backend
         self.context_backend = context_backend
+        self.feature_cache = None
 
     def __call__(self, *, images, observations):
         """Build row-aligned point observations for subsequent feature fusion."""
@@ -721,8 +722,7 @@ class SourcePointFeatureSampler:
             voxel_count=int(observations.voxel_count),
         )
 
-    @staticmethod
-    def _sample_backend(images, source_batch, source_view, source_grid, backend):
+    def _sample_backend(self, images, source_batch, source_view, source_grid, backend):
         """Encode batch/view chunks and immediately sample the requested points."""
         point_count = int(source_batch.numel())
         result = None
@@ -738,7 +738,12 @@ class SourcePointFeatureSampler:
                 )
                 if chosen.numel() == 0:
                     continue
-                maps = backend.extract_feature_maps(images[batch_idx, start:end], images.device)
+                key = (id(backend), batch_idx, start, end, backend.cache_signature(images))
+                maps = self.feature_cache.get(key) if self.feature_cache is not None else None
+                if maps is None:
+                    maps = backend.extract_feature_maps(images[batch_idx, start:end], images.device)
+                    if self.feature_cache is not None:
+                        self.feature_cache[key] = maps
                 sampled = sample_native_feature_maps(
                     maps, source_view[chosen] - start, source_grid[chosen]
                 )

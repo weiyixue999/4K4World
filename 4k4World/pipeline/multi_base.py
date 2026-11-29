@@ -69,6 +69,23 @@ def transform_gaussians(model, camera, scale):
 @torch.no_grad()
 def reconstruct_three_bases(engine, dataset, index, reconstruct):
     """Infer middle/left/right, removing coverage owned by earlier frusta."""
+    samplers = [engine.image_2k_sampler]
+    if engine.output_resolution == "4k":
+        samplers.append(engine.image_4k_sampler)
+    engine._cnn_feature_map_cache = {}
+    engine._cnn_feature_cache_hits = engine._cnn_feature_cache_misses = 0
+    for sampler in samplers:
+        sampler.feature_cache = {}
+    try:
+        with dataset.cache_scene_inputs():
+            return _reconstruct_three_bases(engine, dataset, index, reconstruct)
+    finally:
+        engine._cnn_feature_map_cache = None
+        for sampler in samplers:
+            sampler.feature_cache = None
+
+
+def _reconstruct_three_bases(engine, dataset, index, reconstruct):
     record = dataset.records[index]
     bases = select_bases(record.context_yaw_degrees)
     parts, frusta, runs = [], [], []
