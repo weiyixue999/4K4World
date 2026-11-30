@@ -93,7 +93,12 @@ def _reconstruct_three_bases(engine, dataset, index, reconstruct):
     for priority, base in enumerate(bases):
         print(f"[three-base] {priority + 1}/3: base {base} ({record.frames[base]['original_filename']})", flush=True)
         batch = recursive_to_device(dataset.collate_fn([dataset.get_scene(index, base)]), "cuda")
-        prediction = reconstruct(engine, batch)
+        requested_iterations = engine.refinement_iterations
+        engine.refinement_iterations = requested_iterations if priority == 0 else 0
+        try:
+            prediction = reconstruct(engine, batch)
+        finally:
+            engine.refinement_iterations = requested_iterations
         voxel_count = len(prediction.raw.feats)
         iterations = prediction.refinement_iterations
         del prediction
@@ -128,5 +133,5 @@ def _reconstruct_three_bases(engine, dataset, index, reconstruct):
     engine.fg_model._scaling = engine.fg_model._rotation = None
     return middle_batch, dict(three_base=True, base_runs=runs,
                               voxels=sum(run["voxels"] for run in runs),
-                              gaussians=sum(run["kept"] for run in runs), iterations=iterations,
+                              gaussians=sum(run["kept"] for run in runs), iterations=runs[0]["iterations"],
                               frustum_filter="Gaussian center; finite voxel frustum; middle, left, right priority")

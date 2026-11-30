@@ -85,7 +85,7 @@ def configure_fov(args, pipeline):
     elif mode == "three-base":
         pipeline["refinement_iterations"] = 0
     if mode == "three-base":
-        print(f"[three-base] Refinement iterations: {pipeline['refinement_iterations']} per base", flush=True)
+        print(f"[three-base] Refinement iterations: {pipeline['refinement_iterations']} for the middle base; auxiliary bases: 0", flush=True)
     return mode
 
 
@@ -206,7 +206,7 @@ def main():
     parser.add_argument("--depth-model", choices=["unimatch", "pi3x", "da3"], default="unimatch")
     parser.add_argument(
         "--iterations", type=int, choices=range(4), default=None,
-        help="Refinement iterations per base (default: three-base 0; other modes use config: 4K 2, 2K 0)",
+        help="Refinement iterations (three-base: middle base only, default 0; other modes: 4K 2, 2K 0)",
     )
     parser.add_argument("--base", help="Optional base-image path; default is the median-yaw view")
     modes = parser.add_mutually_exclusive_group()

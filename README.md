@@ -76,7 +76,7 @@ python infer.py --input /path/to/images --output outputs/three_base
 The earlier flags remain available as aliases: `--expand_FoV 2`,
 `--folded-frustum`, and `--three-base`. Use only one mode selector at a time.
 
-For `expand` and `folded`, `iter=2` adds approximately 1.4 s to the times above; `three-base` defaults to `iter=0` and accepts `--iterations` per base.
+`iter=2` adds approximately 1.4 s to the times above. In `three-base` mode, refinement applies only to the middle base; the two auxiliary bases always use `iter=0`.
 
 ## Environment and weights
 
@@ -146,7 +146,7 @@ python infer.py \
 | `--image-mode` | `resize` | `resize`: retain the full image, stretch for reconstruction and render at the original aspect ratio; `crop`: centered 1.875:1 crop |
 | `--pose-model` | `colmap` | Camera estimator: COLMAP with automatic DA3 fallback, or directly `da3` / `pi3x` |
 | `--depth-model` | `unimatch` | Online depth model: `unimatch`, `da3`, or `pi3x` |
-| `--iterations` | three-base: `0`; otherwise config: 4K `2`, 2K `0` | Error-refinement iterations per base: `0`, `1`, `2`, or `3`; an explicit value overrides the default |
+| `--iterations` | three-base: `0`; otherwise config: 4K `2`, 2K `0` | Error-refinement iterations: `0`, `1`, `2`, or `3`; in `three-base` mode, applies only to the middle base, with auxiliary bases fixed at `0` |
 | `--base` | automatic | Base-image path or filename; otherwise select the median-yaw camera |
 | `--fov-mode` | `three-base` | `none`, `expand`, `folded`, or `three-base`; see [Expand FoV](#expand-fov) |
 | `--expand-factor` | `1.5` | Width/height multiplier for `expand` mode |
