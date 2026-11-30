@@ -218,15 +218,6 @@ python infer.py --input examples/phone_captured_1 --output outputs/phone_example
 python infer.py --input examples/phone_captured_4 --output outputs/scene_4
 ```
 
-To estimate cameras once and save the same posed format:
-
-```bash
-python preprocess.py \
-  --images /path/to/images \
-  --output /path/to/posed_scene \
-  --pose-model colmap
-```
-
 ## Outputs
 
 Each reconstructed scene contains:
