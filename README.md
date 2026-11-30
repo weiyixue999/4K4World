@@ -58,7 +58,7 @@ single-frustum behavior. Input images and output rendering FoV stay unchanged.
 
 | Mode | How it works | Inference runs | Time (`iter=0`) |
 |---|---|---:|---:|
-| `expand` | Extend the original grid in width and height, preserving cell geometry and depth planes. `--expand-factor 2` gives `1920 × 1024 × 402` from `960 × 512 × 402`. Padding is aligned to multiples of four cells. | 1 | ~2.08 s (2×) |
+| `expand` | Extend the original grid in width and height, preserving cell geometry and depth planes. `--expand-factor 2` gives `1920 × 1024 × 402` from `960 × 512 × 402`. Padding is aligned to multiples of four cells. | 1 | ~2.08 s |
 | `folded` | Hinge a perspective facet onto each side of the original frustum. The three connected facets form one `2880 × 512 × 402` sparse grid. | 1 | ~1.90 s |
 | `three-base` (default) | Infer from the middle and two endpoint views, using all input images each time. Keep the middle Gaussians, then add left Gaussians outside the middle frustum, then right Gaussians outside both earlier frusta. | 3 | ~4.8 s |
 
