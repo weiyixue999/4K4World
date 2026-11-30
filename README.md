@@ -133,7 +133,7 @@ python infer.py \
   --base /path/to/five_images/center.jpg
 ```
 
-`--pose-model` accepts `colmap`, `da3`, or `pi3x`. By default, COLMAP is tried first; if it fails or cannot register every input image, DA3 estimates cameras for all images instead. The actual estimator is recorded in `scene.json` and `inference.json`. Explicitly selecting DA3 or PI3X uses that estimator directly. `--depth-model` accepts `unimatch`, `da3`, or `pi3x`. `--base` is optional and may be an absolute path or filename. Without it, the trajectory-middle view is selected from the estimated camera optical-axis yaw.
+`--pose-model` accepts `colmap`, `da3`, or `pi3x`. By default, COLMAP is tried first; if it fails or cannot register every input image, DA3 estimates cameras for all images instead. The actual estimator is reported in the terminal log. Explicitly selecting DA3 or PI3X uses that estimator directly. `--depth-model` accepts `unimatch`, `da3`, or `pi3x`. `--base` is optional and may be an absolute path or filename. Without it, the trajectory-middle view is selected from the estimated camera optical-axis yaw.
 
 ### Inference arguments
 
@@ -220,13 +220,20 @@ python infer.py --input examples/phone_captured_4 --output outputs/scene_4
 
 ## Outputs
 
-Each reconstructed scene contains:
+Results are saved directly to `--output`:
 
-- `gaussians.ply`;
-- one rendered image for each input view;
-- `interpolation.mp4` following the ordered input cameras;
-- `spiral.mp4` around the selected base view;
-- an `inference.json` runtime summary.
+```text
+output/
+├── rendered_imgs/
+│   ├── source_00.png
+│   ├── source_01.png
+│   └── ...
+├── gaussians.ply
+├── interpolation.mp4
+└── spiral.mp4
+```
+
+`rendered_imgs/` contains one rendered image per input camera. `interpolation.mp4` follows the ordered input cameras; `spiral.mp4` orbits the selected base view. Runtime statistics are printed to the terminal. For inputs containing multiple scenes, each scene gets its own subdirectory with this structure.
 
 Use `--skip-video` to omit videos. `--frames 240 --fps 24` samples the same spiral path more densely and plays it over 10 seconds. Camera travel and viewing-angle ranges stay fixed. Encoding size depends on scene content and motion.
 

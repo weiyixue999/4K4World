@@ -106,7 +106,6 @@ def run(args, scene_path):
     )
     args.output.mkdir(parents=True, exist_ok=True)
     engine = build_engine(config)
-    records = []
     for index, record in enumerate(dataset.records):
         start = time.perf_counter()
         print(f"[scene] {record.scene_id}", flush=True)
@@ -120,8 +119,9 @@ def run(args, scene_path):
             prediction = reconstruct(engine, batch)
             reconstruction = dict(voxels=len(prediction.raw.feats), iterations=prediction.refinement_iterations)
             del prediction
-        output = args.output / record.scene_id
-        output.mkdir(exist_ok=True)
+        output = args.output if len(dataset.records) == 1 else args.output / record.scene_id
+        rendered_imgs = output / "rendered_imgs"
+        rendered_imgs.mkdir(parents=True, exist_ok=True)
         engine.fg_model.save_ply(str(output / "gaussians.ply"))
         print(f"[output] Rendering source images{' and videos' if not args.skip_video else ''}: {output}", flush=True)
 
@@ -136,7 +136,7 @@ def run(args, scene_path):
                 batch, record, view, resolution, args.image_mode
             )
             image = engine._render_view(pose, view_intrinsic, view_h, view_w).image
-            save_image(image, output / f"source_{view:02d}.png")
+            save_image(image, rendered_imgs / f"source_{view:02d}.png")
 
         if not args.skip_video:
             interpolate_poses = import_module("4k4World.utils.video_utils").interpolate_poses
@@ -182,11 +182,9 @@ def run(args, scene_path):
         if reconstruction["iterations"] and hasattr(attributer, "last_scene_backend"):
             row["error_attribution_backend"] = attributer.last_scene_backend
             row["error_attribution_cnn_batch"] = attributer.last_scene_cnn_batch
-        records.append(row)
         print(json.dumps(row), flush=True)
         del batch
         torch.cuda.empty_cache()
-    (args.output / "inference.json").write_text(json.dumps(records, indent=2) + "\n")
 
 
 def main():
