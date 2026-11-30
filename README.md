@@ -51,7 +51,7 @@ The camera path may follow a circular or elliptical arc, and the cameras only ne
 ## Expand FoV
 
 Choose wider reconstruction coverage with `--fov-mode`. **Three-base merging
-(`three-base`) is enabled by default, with refinement iterations fixed to 0.** Use `--fov-mode none` for the original
+(`three-base`) is enabled by default, with refinement iterations defaulting to 0.** Use `--fov-mode none` for the original
 single-frustum behavior. Input images and output rendering FoV stay unchanged.
 
 ![Three ways to extend reconstruction coverage](support/assets/expand-fov.svg)
@@ -69,14 +69,14 @@ python infer.py --input /path/to/images --output outputs/folded --fov-mode folde
 # Extend the planar grid by 2x in width and height
 python infer.py --input /path/to/images --output outputs/expanded --fov-mode expand --expand-factor 2 --iterations 0
 
-# Default: merge three bases; refinement iterations are always 0 to maintain feed-forward reconstruction efficiency.
+# Default: merge three bases; refinement iterations default to 0 to maintain feed-forward reconstruction efficiency.
 python infer.py --input /path/to/images --output outputs/three_base
 ```
 
 The earlier flags remain available as aliases: `--expand_FoV 2`,
 `--folded-frustum`, and `--three-base`. Use only one mode selector at a time.
 
-For `expand` and `folded`, `iter=2` adds approximately 1.4 s to the times above; `three-base` always uses `iter=0`.
+For `expand` and `folded`, `iter=2` adds approximately 1.4 s to the times above; `three-base` defaults to `iter=0` and accepts `--iterations` per base.
 
 ## Environment and weights
 
@@ -117,7 +117,7 @@ The default settings are:
 
 - camera estimation: `colmap`;
 - depth estimation: `unimatch`;
-- refinement iterations: `2` for 4K (`0` for 2K);
+- refinement iterations: `0` for `three-base`; other modes use `2` for 4K (`0` for 2K);
 - base view: the median optical-axis yaw after pose estimation.
 - image mode: `resize` (retain the full image and render at its original aspect ratio).
 
@@ -146,7 +146,7 @@ python infer.py \
 | `--image-mode` | `resize` | `resize`: retain the full image, stretch for reconstruction and render at the original aspect ratio; `crop`: centered 1.875:1 crop |
 | `--pose-model` | `colmap` | Camera estimator: COLMAP with automatic DA3 fallback, or directly `da3` / `pi3x` |
 | `--depth-model` | `unimatch` | Online depth model: `unimatch`, `da3`, or `pi3x` |
-| `--iterations` | config: 4K `2`, 2K `0` | Error-refinement iterations: `0`, `1`, `2`, or `3`; `three-base` always uses `0`, even if another value is supplied |
+| `--iterations` | three-base: `0`; otherwise config: 4K `2`, 2K `0` | Error-refinement iterations per base: `0`, `1`, `2`, or `3`; an explicit value overrides the default |
 | `--base` | automatic | Base-image path or filename; otherwise select the median-yaw camera |
 | `--fov-mode` | `three-base` | `none`, `expand`, `folded`, or `three-base`; see [Expand FoV](#expand-fov) |
 | `--expand-factor` | `1.5` | Width/height multiplier for `expand` mode |

@@ -79,16 +79,18 @@ def configure_fov(args, pipeline):
     pipeline["expand_FoV"] = (
         factor if factor is not None else getattr(args, "expand_factor", 1.5)
     ) if mode == "expand" else 1.0
-    if mode == "three-base":
+    iterations = getattr(args, "iterations", None)
+    if iterations is not None:
+        pipeline["refinement_iterations"] = iterations
+    elif mode == "three-base":
         pipeline["refinement_iterations"] = 0
-        print("[three-base] Refinement iterations fixed to 0 for all three runs", flush=True)
+    if mode == "three-base":
+        print(f"[three-base] Refinement iterations: {pipeline['refinement_iterations']} per base", flush=True)
     return mode
 
 
 def run(args, scene_path):
     config = load_config(args.config)
-    if args.iterations is not None:
-        config["pipeline"]["refinement_iterations"] = args.iterations
     config["pipeline"]["use_multiview_feature"] = args.depth_model == "unimatch"
     geometry = dataset_args(config, args.depth_model)
     geometry["image_mode"] = args.image_mode
@@ -204,13 +206,13 @@ def main():
     parser.add_argument("--depth-model", choices=["unimatch", "pi3x", "da3"], default="unimatch")
     parser.add_argument(
         "--iterations", type=int, choices=range(4), default=None,
-        help="Refinement iterations (4K: 2, 2K: 0); three-base always overrides this to 0",
+        help="Refinement iterations per base (default: three-base 0; other modes use config: 4K 2, 2K 0)",
     )
     parser.add_argument("--base", help="Optional base-image path; default is the median-yaw view")
     modes = parser.add_mutually_exclusive_group()
     modes.add_argument(
         "--fov-mode", choices=["none", "expand", "folded", "three-base"],
-        help="Voxel coverage mode (default: three-base); three-base always uses iterations=0",
+        help="Voxel coverage mode (default: three-base); three-base defaults to iterations=0",
     )
     parser.add_argument("--expand-factor", type=float, default=1.5,
                         help="Width/height multiplier for --fov-mode expand (default: 1.5)")
