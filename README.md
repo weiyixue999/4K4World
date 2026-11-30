@@ -141,17 +141,12 @@ python infer.py \
 |---|---:|---|
 | `--input` | required | Raw image folder, prepared scene, `scene.json`, or directory of prepared scenes |
 | `--output` | required | Output directory |
-| `--config` | `configs/4k.json` | Model, checkpoint and frustum configuration |
 | `--input-mode` | `unposed` | `unposed` estimates cameras from images; `posed` reads `scene.json` |
-| `--image-mode` | `resize` | `resize`: retain the full image, stretch for reconstruction and render at the original aspect ratio; `crop`: centered 1.875:1 crop |
 | `--pose-model` | `colmap` | Camera estimator: COLMAP with automatic DA3 fallback, or directly `da3` / `pi3x` |
 | `--depth-model` | `unimatch` | Online depth model: `unimatch`, `da3`, or `pi3x` |
 | `--iterations` | `0` | Error-refinement iterations: `0`, `1`, `2`, or `3`; in `three-base` mode, applies only to the middle base, with auxiliary bases fixed at `0` |
 | `--base` | automatic | Base-image path or filename; otherwise select the median-yaw camera |
 | `--fov-mode` | `three-base` | `none`, `expand`, `folded`, or `three-base`; see [Expand FoV](#expand-fov) |
-| `--expand-factor` | `2` | Width/height multiplier for `expand` mode |
-| `--frames` | `120` | Video frame count; use `240` for a 10-second video at 24 FPS |
-| `--fps` | `24` | Video playback frame rate |
 
 ## Posed input
 
@@ -235,7 +230,7 @@ output/
 
 `rendered_imgs/` contains one rendered image per input camera. `interpolation.mp4` follows the ordered input cameras; `spiral.mp4` orbits the selected base view. Runtime statistics are printed to the terminal. For inputs containing multiple scenes, each scene gets its own subdirectory with this structure.
 
-Use `--skip-video` to omit videos. `--frames 240 --fps 24` samples the same spiral path more densely and plays it over 10 seconds. Camera travel and viewing-angle ranges stay fixed. Encoding size depends on scene content and motion.
+Use `--skip-video` to omit videos.
 
 ## License
 
