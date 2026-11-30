@@ -73,9 +73,6 @@ python infer.py --input /path/to/images --output outputs/expanded --fov-mode exp
 python infer.py --input /path/to/images --output outputs/three_base
 ```
 
-The earlier flags remain available as aliases: `--expand_FoV 2`,
-`--folded-frustum`, and `--three-base`. Use only one mode selector at a time.
-
 `iter=2` adds approximately 1.4 s to the times above. In `three-base` mode, refinement applies only to the middle base; the two auxiliary bases always use `iter=0`.
 
 ## Environment and weights
