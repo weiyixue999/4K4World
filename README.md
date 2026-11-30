@@ -64,10 +64,10 @@ single-frustum behavior. Input images and output rendering FoV stay unchanged.
 
 ```bash
 # Three folded facets
-python infer.py --input /path/to/images --output outputs/folded --fov-mode folded --iterations 0
+python infer.py --input /path/to/images --output outputs/folded --fov-mode folded
 
 # Extend the planar grid by 2x in width and height
-python infer.py --input /path/to/images --output outputs/expanded --fov-mode expand --iterations 0
+python infer.py --input /path/to/images --output outputs/expanded --fov-mode expand
 
 # Default: merge three bases; refinement iterations default to 0 to maintain feed-forward reconstruction efficiency.
 python infer.py --input /path/to/images --output outputs/three_base
@@ -117,7 +117,7 @@ The default settings are:
 
 - camera estimation: `colmap`;
 - depth estimation: `unimatch`;
-- refinement iterations: `0` for `three-base`; other modes use `2` for 4K (`0` for 2K);
+- refinement iterations: `0` for all modes; use `--iterations 2` to enable refinement;
 - base view: the median optical-axis yaw after pose estimation.
 - image mode: `resize` (retain the full image and render at its original aspect ratio).
 
@@ -146,7 +146,7 @@ python infer.py \
 | `--image-mode` | `resize` | `resize`: retain the full image, stretch for reconstruction and render at the original aspect ratio; `crop`: centered 1.875:1 crop |
 | `--pose-model` | `colmap` | Camera estimator: COLMAP with automatic DA3 fallback, or directly `da3` / `pi3x` |
 | `--depth-model` | `unimatch` | Online depth model: `unimatch`, `da3`, or `pi3x` |
-| `--iterations` | three-base: `0`; otherwise config: 4K `2`, 2K `0` | Error-refinement iterations: `0`, `1`, `2`, or `3`; in `three-base` mode, applies only to the middle base, with auxiliary bases fixed at `0` |
+| `--iterations` | `0` | Error-refinement iterations: `0`, `1`, `2`, or `3`; in `three-base` mode, applies only to the middle base, with auxiliary bases fixed at `0` |
 | `--base` | automatic | Base-image path or filename; otherwise select the median-yaw camera |
 | `--fov-mode` | `three-base` | `none`, `expand`, `folded`, or `three-base`; see [Expand FoV](#expand-fov) |
 | `--expand-factor` | `2` | Width/height multiplier for `expand` mode |

@@ -80,10 +80,7 @@ def configure_fov(args, pipeline):
         factor if factor is not None else getattr(args, "expand_factor", 2.0)
     ) if mode == "expand" else 1.0
     iterations = getattr(args, "iterations", None)
-    if iterations is not None:
-        pipeline["refinement_iterations"] = iterations
-    elif mode == "three-base":
-        pipeline["refinement_iterations"] = 0
+    pipeline["refinement_iterations"] = 0 if iterations is None else iterations
     if mode == "three-base":
         print(f"[three-base] Refinement iterations: {pipeline['refinement_iterations']} for the middle base; auxiliary bases: 0", flush=True)
     return mode
@@ -205,8 +202,8 @@ def main():
     parser.add_argument("--pose-model", choices=["colmap", "da3", "pi3x"], default="colmap")
     parser.add_argument("--depth-model", choices=["unimatch", "pi3x", "da3"], default="unimatch")
     parser.add_argument(
-        "--iterations", type=int, choices=range(4), default=None,
-        help="Refinement iterations (three-base: middle base only, default 0; other modes: 4K 2, 2K 0)",
+        "--iterations", type=int, choices=range(4), default=0,
+        help="Refinement iterations (default: 0 for all modes; three-base refines only the middle base)",
     )
     parser.add_argument("--base", help="Optional base-image path; default is the median-yaw view")
     modes = parser.add_mutually_exclusive_group()
