@@ -48,6 +48,52 @@ The camera path may follow a circular or elliptical arc, and the cameras only ne
 
 > **Input limitation:** Off-center-cropped images are not supported in either posed or unposed mode. Please use original, uncropped images or images cropped around the original image center.
 
+## Expand FoV
+
+Choose wider reconstruction coverage with `--fov-mode`. **Three-base merging
+(`three-base`) is enabled by default, with refinement iterations fixed to 0.** Use `--fov-mode none` for the original
+single-frustum behavior. Input images and output rendering FoV stay unchanged.
+
+![Three ways to extend reconstruction coverage](support/assets/expand-fov.svg)
+
+| Mode | How it works | Inference runs | Time (`iter=0`) |
+|---|---|---:|---:|
+| `expand` | Extend the original grid in width and height, preserving cell geometry and depth planes. `--expand-factor 2` gives `1920 × 1024 × 402` from `960 × 512 × 402`. Padding is aligned to multiples of four cells. | 1 | ~2.08 s (2×) |
+| `folded` | Hinge a perspective facet onto each side of the original frustum. The three connected facets form one `2880 × 512 × 402` sparse grid. | 1 | ~1.90 s |
+| `three-base` (default) | Infer from the middle and two endpoint views, using all input images each time. Keep the middle Gaussians, then add left Gaussians outside the middle frustum, then right Gaussians outside both earlier frusta. | 3 | ~4.8 s |
+
+```bash
+# Three folded facets
+python infer.py --input /path/to/images --output outputs/folded --fov-mode folded --iterations 0
+
+# Extend the planar grid by 2x in width and height
+python infer.py --input /path/to/images --output outputs/expanded --fov-mode expand --expand-factor 2 --iterations 0
+
+# Default: merge three bases; refinement iterations are always 0 to maintain feed-forward reconstruction efficiency.
+python infer.py --input /path/to/images --output outputs/three_base
+```
+
+`three-base` requires at least three views and selects bases by horizontal
+viewing angle; it cannot be combined with `--base`. Gaussian centers are filtered
+against each earlier frustum's image bounds and near/far planes, without an
+occlusion test. Positions, scales, covariances and directional colors are aligned
+to the middle camera before merging. `inference.json` records the mode, effective
+iterations and per-base retention counts.
+Image pyramids and image features are reused across the three bases. With UniMatch,
+views sharing the same depth canvas also reuse the middle-base depth and confidence;
+depth values are rescaled to match each base's camera normalization.
+
+These modes use the existing weights. Wider coverage still requires observations
+in the input views. Folded mode requires the principal point inside the image,
+a facet width divisible by four, and angular coverage that does not wrap behind
+the camera. Its seams are geometrically continuous, but the network has not been
+trained specifically for folded grids.
+
+The earlier flags remain available as aliases: `--expand_FoV 2`,
+`--folded-frustum`, and `--three-base`. Use only one mode selector at a time.
+
+For `expand` and `folded`, `iter=2` adds approximately 1.4 s to the times above; `three-base` always uses `iter=0`.
+
 ## Environment and weights
 
 The validated setup uses Python 3.10, PyTorch 2.6 with CUDA 12.4, and a CUDA-capable NVIDIA GPU. The installer creates the `4k4world` Conda environment and installs the sparse-convolution and Gaussian-rasterization dependencies:
@@ -208,50 +254,6 @@ Each reconstructed scene contains:
 - an `inference.json` runtime summary.
 
 Use `--skip-video` to omit videos. `--frames 240 --fps 24` samples the same spiral path more densely and plays it over 10 seconds. Camera travel and viewing-angle ranges stay fixed. Encoding size depends on scene content and motion.
-
-## Expand FoV
-
-Choose wider reconstruction coverage with `--fov-mode`. **Three-base merging
-(`three-base`) is enabled by default, with refinement iterations fixed to 0.** Use `--fov-mode none` for the original
-single-frustum behavior. Input images and output rendering FoV stay unchanged.
-
-![Three ways to extend reconstruction coverage](support/assets/expand-fov.svg)
-
-| Mode | How it works | Inference runs |
-|---|---|---:|
-| `expand` | Extend the original grid in width and height, preserving cell geometry and depth planes. `--expand-factor 2` gives `1920 × 1024 × 402` from `960 × 512 × 402`. Padding is aligned to multiples of four cells. | 1 |
-| `folded` | Hinge a perspective facet onto each side of the original frustum. The three connected facets form one `2880 × 512 × 402` sparse grid. | 1 |
-| `three-base` (default) | Infer from the middle and two endpoint views, using all input images each time. Keep the middle Gaussians, then add left Gaussians outside the middle frustum, then right Gaussians outside both earlier frusta. | 3 |
-
-```bash
-# Three folded facets
-python infer.py --input /path/to/images --output outputs/folded --fov-mode folded
-
-# Extend the planar grid by 2x in width and height
-python infer.py --input /path/to/images --output outputs/expanded --fov-mode expand --expand-factor 2
-
-# Default: merge three bases; refinement iterations are always 0 to maintain feed-forward reconstruction efficiency.
-python infer.py --input /path/to/images --output outputs/three_base
-```
-
-`three-base` requires at least three views and selects bases by horizontal
-viewing angle; it cannot be combined with `--base`. Gaussian centers are filtered
-against each earlier frustum's image bounds and near/far planes, without an
-occlusion test. Positions, scales, covariances and directional colors are aligned
-to the middle camera before merging. `inference.json` records the mode, effective
-iterations and per-base retention counts.
-Image pyramids and image features are reused across the three bases. With UniMatch,
-views sharing the same depth canvas also reuse the middle-base depth and confidence;
-depth values are rescaled to match each base's camera normalization.
-
-These modes use the existing weights. Wider coverage still requires observations
-in the input views. Folded mode requires the principal point inside the image,
-a facet width divisible by four, and angular coverage that does not wrap behind
-the camera. Its seams are geometrically continuous, but the network has not been
-trained specifically for folded grids.
-
-The earlier flags remain available as aliases: `--expand_FoV 2`,
-`--folded-frustum`, and `--three-base`. Use only one mode selector at a time.
 
 ## License
 
