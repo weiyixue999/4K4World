@@ -11,7 +11,6 @@ import time
 
 import imageio.v2 as imageio
 import torch
-from torchvision.utils import save_image
 
 from runtime import ROOT, build_engine, configure_threads, load_config
 
@@ -120,10 +119,9 @@ def run(args, scene_path):
             reconstruction = dict(voxels=len(prediction.raw.feats), iterations=prediction.refinement_iterations)
             del prediction
         output = args.output if len(dataset.records) == 1 else args.output / record.scene_id
-        rendered_imgs = output / "rendered_imgs"
-        rendered_imgs.mkdir(parents=True, exist_ok=True)
+        output.mkdir(parents=True, exist_ok=True)
         engine.fg_model.save_ply(str(output / "gaussians.ply"))
-        print(f"[output] Rendering source images{' and videos' if not args.skip_video else ''}: {output}", flush=True)
+        print(f"[output] Saved Gaussians{'; rendering videos' if not args.skip_video else ''}: {output}", flush=True)
 
         poses = batch["x_c2w"][0].float()
         base = int(batch["x_ref_view_idx"].reshape(-1)[0])
@@ -131,13 +129,6 @@ def run(args, scene_path):
         intrinsic, height, width = render_camera(
             batch, record, base, resolution, args.image_mode
         )
-        for view, pose in enumerate(poses):
-            view_intrinsic, view_h, view_w = render_camera(
-                batch, record, view, resolution, args.image_mode
-            )
-            image = engine._render_view(pose, view_intrinsic, view_h, view_w).image
-            save_image(image, rendered_imgs / f"source_{view:02d}.png")
-
         if not args.skip_video:
             interpolate_poses = import_module("4k4World.utils.video_utils").interpolate_poses
             order = sorted(range(len(poses)), key=lambda view: record.context_yaw_degrees[view])

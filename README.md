@@ -216,16 +216,12 @@ Results are saved directly to `--output`:
 
 ```text
 output/
-├── rendered_imgs/
-│   ├── source_00.png
-│   ├── source_01.png
-│   └── ...
 ├── gaussians.ply
 ├── interpolation.mp4
 └── spiral.mp4
 ```
 
-`rendered_imgs/` contains one rendered image per input camera. `interpolation.mp4` follows the ordered input cameras; `spiral.mp4` orbits the selected base view. Runtime statistics are printed to the terminal. For inputs containing multiple scenes, each scene gets its own subdirectory with this structure.
+`interpolation.mp4` follows the ordered input cameras; `spiral.mp4` orbits the selected base view. Runtime statistics are printed to the terminal. For inputs containing multiple scenes, each scene gets its own subdirectory with this structure.
 
 Use `--skip-video` to omit videos.
 
