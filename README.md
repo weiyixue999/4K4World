@@ -73,22 +73,6 @@ python infer.py --input /path/to/images --output outputs/expanded --fov-mode exp
 python infer.py --input /path/to/images --output outputs/three_base
 ```
 
-`three-base` requires at least three views and selects bases by horizontal
-viewing angle; it cannot be combined with `--base`. Gaussian centers are filtered
-against each earlier frustum's image bounds and near/far planes, without an
-occlusion test. Positions, scales, covariances and directional colors are aligned
-to the middle camera before merging. `inference.json` records the mode, effective
-iterations and per-base retention counts.
-Image pyramids and image features are reused across the three bases. With UniMatch,
-views sharing the same depth canvas also reuse the middle-base depth and confidence;
-depth values are rescaled to match each base's camera normalization.
-
-These modes use the existing weights. Wider coverage still requires observations
-in the input views. Folded mode requires the principal point inside the image,
-a facet width divisible by four, and angular coverage that does not wrap behind
-the camera. Its seams are geometrically continuous, but the network has not been
-trained specifically for folded grids.
-
 The earlier flags remain available as aliases: `--expand_FoV 2`,
 `--folded-frustum`, and `--three-base`. Use only one mode selector at a time.
 
