@@ -58,7 +58,7 @@ single-frustum behavior. Input images and output rendering FoV stay unchanged.
 
 | Mode | How it works | Inference runs | Time (`iter=0`) |
 |---|---|---:|---:|
-| `expand` | Extend the original grid in width and height, preserving cell geometry and depth planes. `--expand-factor 2` gives `1920 × 1024 × 402` from `960 × 512 × 402`. Padding is aligned to multiples of four cells. | 1 | ~2.08 s |
+| `expand` | Extend the original grid in width and height, preserving cell geometry and depth planes. By default, this gives `1920 × 1024 × 402` from `960 × 512 × 402`. Padding is aligned to multiples of four cells. | 1 | ~2.08 s |
 | `folded` | Hinge a perspective facet onto each side of the original frustum. The three connected facets form one `2880 × 512 × 402` sparse grid. | 1 | ~1.90 s |
 | `three-base` (default) | Infer from the middle and two endpoint views, using all input images each time. Keep the middle Gaussians, then add left Gaussians outside the middle frustum, then right Gaussians outside both earlier frusta. | 3 | ~4.8 s |
 
@@ -67,7 +67,7 @@ single-frustum behavior. Input images and output rendering FoV stay unchanged.
 python infer.py --input /path/to/images --output outputs/folded --fov-mode folded --iterations 0
 
 # Extend the planar grid by 2x in width and height
-python infer.py --input /path/to/images --output outputs/expanded --fov-mode expand --expand-factor 2 --iterations 0
+python infer.py --input /path/to/images --output outputs/expanded --fov-mode expand --iterations 0
 
 # Default: merge three bases; refinement iterations default to 0 to maintain feed-forward reconstruction efficiency.
 python infer.py --input /path/to/images --output outputs/three_base
@@ -149,7 +149,7 @@ python infer.py \
 | `--iterations` | three-base: `0`; otherwise config: 4K `2`, 2K `0` | Error-refinement iterations: `0`, `1`, `2`, or `3`; in `three-base` mode, applies only to the middle base, with auxiliary bases fixed at `0` |
 | `--base` | automatic | Base-image path or filename; otherwise select the median-yaw camera |
 | `--fov-mode` | `three-base` | `none`, `expand`, `folded`, or `three-base`; see [Expand FoV](#expand-fov) |
-| `--expand-factor` | `1.5` | Width/height multiplier for `expand` mode |
+| `--expand-factor` | `2` | Width/height multiplier for `expand` mode |
 | `--frames` | `120` | Video frame count; use `240` for a 10-second video at 24 FPS |
 | `--fps` | `24` | Video playback frame rate |
 

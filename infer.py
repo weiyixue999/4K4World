@@ -77,7 +77,7 @@ def configure_fov(args, pipeline):
         raise ValueError("three-base selects its own middle and endpoint views; omit --base")
     pipeline["folded_frustum"] = mode == "folded"
     pipeline["expand_FoV"] = (
-        factor if factor is not None else getattr(args, "expand_factor", 1.5)
+        factor if factor is not None else getattr(args, "expand_factor", 2.0)
     ) if mode == "expand" else 1.0
     iterations = getattr(args, "iterations", None)
     if iterations is not None:
@@ -214,10 +214,10 @@ def main():
         "--fov-mode", choices=["none", "expand", "folded", "three-base"],
         help="Voxel coverage mode (default: three-base); three-base defaults to iterations=0",
     )
-    parser.add_argument("--expand-factor", type=float, default=1.5,
-                        help="Width/height multiplier for --fov-mode expand (default: 1.5)")
+    parser.add_argument("--expand-factor", type=float, default=2.0,
+                        help="Width/height multiplier for --fov-mode expand (default: 2)")
     modes.add_argument(
-        "--expand_FoV", "--expand-fov", type=float, nargs="?", const=1.5,
+        "--expand_FoV", "--expand-fov", type=float, nargs="?", const=2.0,
         help="Alias for expand mode with this factor; factor 1 disables expansion",
     )
     modes.add_argument("--folded-frustum", action="store_true", help="Alias for --fov-mode folded")
