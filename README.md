@@ -9,12 +9,12 @@
 
 ### Photorealistic Feed-Forward 3D Gaussian Splatting at 4K Resolution
 
-[![Paper](https://img.shields.io/badge/Paper-PDF-B31B1B)](https://github.com/weiyixue999/4K4World.github.io/blob/main/4K4World.pdf)
+[![Paper](https://img.shields.io/badge/Paper-PDF-B31B1B)](https://weiyixue999.github.io/4K4World.github.io/4k4world.pdf)
 [![Project Page](https://img.shields.io/badge/Project-Page-2563EB)](https://weiyixue999.github.io/4K4World.github.io/)
 [![Weights](https://img.shields.io/badge/Hugging_Face-Weights-FFD21E)](https://huggingface.co/WEIYIXUE/4K4World)
 
-Weiyi Xue<sup>1</sup> · Jialiang Chen<sup>1</sup> · Jiahao Lu<sup>1</sup> · Yuanhao Su<sup>1</sup> · Siqi Li<sup>1</sup> · Yuluo Liu<sup>1</sup> · Yiheng Zhang<sup>1</sup><br>
-Wenhao Hong<sup>2</sup> · Yi Wei<sup>2</sup> · Siwei Liu<sup>2</sup> · Sirui Han<sup>1</sup> · Haiping Wang<sup>1,†</sup> · Yuan Liu<sup>1,†</sup>
+[Weiyi Xue](https://weiyixue999.github.io/)<sup>1</sup> · Jialiang Chen<sup>1</sup> · [Jiahao Lu](https://github.com/jiah-cloud)<sup>1</sup> · [Yuanhao Su](https://yharoldsu0627.github.io)<sup>1</sup> · [Siqi Li](https://lisiqi-eng.github.io)<sup>1</sup> · Yuluo Liu<sup>1</sup> · [Yiheng Zhang](https://graphic-kiliani.github.io/homepage/)<sup>1</sup><br>
+Wenhao Hong<sup>2</sup> · [Yi Wei](https://weiyithu.github.io/)<sup>2</sup> · Siwei Liu<sup>2</sup> · Sirui Han<sup>1</sup> · [Haiping Wang](https://hpwang-whu.github.io/)<sup>1,†</sup> · [Yuan Liu](https://liuyuan-pal.github.io/)<sup>1,†</sup>
 
 <sup>1</sup> The Hong Kong University of Science and Technology<br>
 <sup>2</sup> 2012 Laboratories, Huawei Technologies Co., Ltd.<br>
