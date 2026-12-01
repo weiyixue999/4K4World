@@ -88,7 +88,7 @@ python support/environment/verify_4k_environment.py
 
 Alternatively, reproduce the environment from `support/environment/environment-4k.yml` and `support/environment/requirements-4k.txt`.
 
-The **4K4World model weights** are hosted on [Hugging Face](https://huggingface.co/WEIYIXUE/4K4World). Repository access may require authentication. Use the checkpoint revision matching this code, and run from the repository root:
+The **4K4World model weights** are hosted on [Hugging Face](https://huggingface.co/WEIYIXUE/4K4World). The weights are publicly downloadable without requesting access or signing in. Use the checkpoint revision matching this code, and run from the repository root:
 
 ```bash
 hf download WEIYIXUE/4K4World \
