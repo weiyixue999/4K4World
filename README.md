@@ -14,7 +14,7 @@
 [![Weights](https://img.shields.io/badge/Hugging_Face-Weights-FFD21E)](https://huggingface.co/WEIYIXUE/4K4World)
 
 [Weiyi Xue](https://weiyixue999.github.io/)<sup>1</sup> · Jialiang Chen<sup>1</sup> · [Jiahao Lu](https://github.com/jiah-cloud)<sup>1</sup> · [Yuanhao Su](https://yharoldsu0627.github.io)<sup>1</sup> · [Siqi Li](https://lisiqi-eng.github.io)<sup>1</sup> · Yuluo Liu<sup>1</sup> · [Yiheng Zhang](https://graphic-kiliani.github.io/homepage/)<sup>1</sup><br>
-Wenhao Hong<sup>2</sup> · [Yi Wei](https://weiyithu.github.io/)<sup>2</sup> · Siwei Liu<sup>2</sup> · Sirui Han<sup>1</sup> · [Haiping Wang](https://hpwang-whu.github.io/)<sup>1,†</sup> · [Yuan Liu](https://liuyuan-pal.github.io/)<sup>1,†</sup>
+Wenhao Hong<sup>2</sup> · [Yi Wei](https://weiyithu.github.io/)<sup>2</sup> · Siwei Liu<sup>2</sup> · [Sirui Han](https://siruihan2024.github.io/)<sup>1</sup> · [Haiping Wang](https://hpwang-whu.github.io/)<sup>1,†</sup> · [Yuan Liu](https://liuyuan-pal.github.io/)<sup>1,†</sup>
 
 <sup>1</sup> The Hong Kong University of Science and Technology<br>
 <sup>2</sup> 2012 Laboratories, Huawei Technologies Co., Ltd.<br>
