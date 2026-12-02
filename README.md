@@ -130,6 +130,8 @@ This is the exact depth checkpoint used by the released 4K4World inference pipel
 
 Optional PI3X and DA3 depth/camera-estimation weights are not included; place them separately under `third_party/weights/` before selecting the corresponding backend.
 
+The default depth checkpoint is a **byte-identical, renamed copy of the official ReSplat checkpoint** `resplat-base-dl3dv-512x960-view8-8179ed87.pth` (MIT), used through our UniMatch depth backend. Its depth-model lineage includes DepthSplat and UniMatch; it is not an original 4K4World-trained depth model. See [third-party model provenance and licenses](support/licenses/THIRD_PARTY_MODELS.md) for credits, verified Pi3X/DA3 checkpoint identities, original download commands, and the distinction between code and weight licenses.
+
 ## Unposed input
 
 Use this mode when only input images are available. Camera poses and intrinsics are estimated automatically. We recommend 3–9 views, with five views preferred.

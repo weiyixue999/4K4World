@@ -12,3 +12,7 @@ Original 4K4World code and model weights are licensed under Creative Commons Att
 | DINOv2 | `third_party/dinov2/` | Upstream license files retained |
 
 Retain these notices when distributing the code or model assets. Example images remain subject to their source datasets' terms.
+
+## Pretrained model provenance
+
+See [third-party pretrained models](THIRD_PARTY_MODELS.md) for verified ReSplat checkpoint provenance and DepthSplat/UniMatch attribution, verified Pi3X and DA3 checkpoint identities, download commands, and upstream license texts. Pi3X weights are CC BY-NC 4.0 even though its code is BSD 3-Clause. DA3-LARGE-1.1 uses the terms of its exact upstream model card; do not infer weight licenses from source-code licenses.

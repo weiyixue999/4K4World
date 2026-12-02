@@ -30,3 +30,7 @@ SHA256:
 ```
 
 This is the exact checkpoint used by the released 4K4World inference pipeline. It is not an instruction to find a same-named file in the upstream UniMatch or DepthSplat model zoos. The loader supports its full `state_dict` and extracts the `encoder.depth_predictor.*` parameters. The resolution/view-count filename alone does not establish compatibility with another checkpoint.
+
+## Upstream attribution
+
+The local checkpoint is a **byte-identical, renamed copy** of ReSplat's [`resplat-base-dl3dv-512x960-view8-8179ed87.pth`](https://huggingface.co/haofeixu/resplat/resolve/c69ad72a49b8358ac46599cf74468090425ed9c7/resplat-base-dl3dv-512x960-view8-8179ed87.pth) (MIT). Its SHA256 and size match the official upstream file. The runtime extracts only `encoder.depth_predictor.*` from the full ReSplat checkpoint. ReSplat's depth-initialization models build on DepthSplat; the runtime uses UniMatch. Credit belongs to those upstream projects and authors, not to 4K4World as a pretrained depth-model source. See [verified provenance, original download instructions, and upstream licenses](../../support/licenses/THIRD_PARTY_MODELS.md).
