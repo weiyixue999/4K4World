@@ -99,65 +99,22 @@ hf download WEIYIXUE/4K4World \
 
 The download contains 17 module checkpoints (approximately 1.12 GB), covering the base model, 2K/4K lifting models, and error refiner.
 
-### UniMatch depth checkpoint (required by default)
+### Third-party models
 
-The command above also downloads the UniMatch checkpoint used by the default `--depth-model unimatch` backend. If you already downloaded the reconstruction weights, run:
-
-```bash
-hf download WEIYIXUE/4K4World \
-  third_party/weights/unimatch/unimatch-dl3dv-512x960-view8.pth \
-  third_party_checkpoints.json \
-  --local-dir .
-```
-
-Run from the repository root. The expected path is:
-
-```text
-third_party/weights/unimatch/unimatch-dl3dv-512x960-view8.pth
-```
-
-[Direct download](https://huggingface.co/WEIYIXUE/4K4World/resolve/main/third_party/weights/unimatch/unimatch-dl3dv-512x960-view8.pth?download=true) · 896,299,418 bytes (approximately 896 MB).
-
-The default depth checkpoint is a **byte-identical, renamed copy of the official ReSplat checkpoint** `resplat-base-dl3dv-512x960-view8-8179ed87.pth` (MIT), used through our UniMatch depth backend. Its depth-model lineage includes DepthSplat and UniMatch. See [third-party model provenance and licenses](support/licenses/THIRD_PARTY_MODELS.md) for credits, verified Pi3X/DA3 checkpoint identities, original download commands, and the distinction between code and weight licenses.
-
-### Download third-party depth and camera models
-
-Use the downloader after setting up the environment:
+Download UniMatch and DA3 for the default inference setup (DA3 is used if COLMAP fails):
 
 ```bash
-# Default setup: UniMatch depth + DA3 for the COLMAP fallback
 python support/download_pretrained.py
+```
 
-# Only the model(s) you need
-python support/download_pretrained.py --models da3
-python support/download_pretrained.py --models pi3x
-python support/download_pretrained.py --models unimatch da3
+To download a specific model or all supported models:
 
-# All supported models
+```bash
+python support/download_pretrained.py --models pi3x  # or unimatch / da3
 python support/download_pretrained.py --all
 ```
 
-| Inference configuration | Required third-party downloads |
-|---|---|
-| Default `--depth-model unimatch --pose-model colmap` | `unimatch da3` (DA3 is used if COLMAP fails) |
-| `--depth-model da3 --pose-model da3` | `da3` |
-| `--depth-model pi3x --pose-model pi3x` | `pi3x` |
-| Posed input with `--depth-model unimatch` | `unimatch` |
-
-When mixing depth and pose backends, download both selected models; COLMAP's fallback additionally requires DA3. COLMAP itself has no neural checkpoint to download.
-
-The script downloads pinned versions from the original authors, checks each file before installing it, and skips valid existing files. It automatically uses the paths expected by inference:
-
-```text
-third_party/weights/unimatch/unimatch-dl3dv-512x960-view8.pth
-third_party/weights/da3/DA3-LARGE-1.1/config.json
-third_party/weights/da3/DA3-LARGE-1.1/model.safetensors
-third_party/weights/pi3x/pi3x_model.safetensors
-```
-
-Use `--dry-run` to preview the selection, or `--root /path/to/4K4World` to choose another checkout. The default root is the checkout containing the script. If running outside the project environment, install its download dependency with `python -m pip install huggingface_hub`.
-
-These are third-party models; the 4K4World reconstruction weights are downloaded separately using the command above. Original download links and applicable licenses are listed in [third-party model provenance](support/licenses/THIRD_PARTY_MODELS.md).
+The script installs the files under `third_party/weights/` and skips verified existing downloads. The UniMatch backend uses the depth component of a ReSplat checkpoint. See [model sources and licenses](support/licenses/THIRD_PARTY_MODELS.md).
 
 ## Unposed input
 
