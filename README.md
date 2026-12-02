@@ -9,7 +9,8 @@
 
 ### Photorealistic Feed-Forward 3D Gaussian Splatting at 4K Resolution
 
-[![Paper](https://img.shields.io/badge/Paper-PDF-B31B1B)](https://weiyixue999.github.io/4K4World.github.io/4k4world.pdf)
+[![Paper](https://img.shields.io/badge/Paper-PDF-B31B1B)](https://arxiv.org/pdf/2612.01299)
+[![arXiv](https://img.shields.io/badge/arXiv-2612.01299-b31b1b)](https://arxiv.org/abs/2612.01299)
 [![Project Page](https://img.shields.io/badge/Project-Page-2563EB)](https://weiyixue999.github.io/4K4World.github.io/)
 [![Weights](https://img.shields.io/badge/Hugging_Face-Weights-FFD21E)](https://huggingface.co/WEIYIXUE/4K4World)
 
