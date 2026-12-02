@@ -118,7 +118,7 @@ third_party/weights/unimatch/unimatch-dl3dv-512x960-view8.pth
 
 [Direct download](https://huggingface.co/WEIYIXUE/4K4World/resolve/main/third_party/weights/unimatch/unimatch-dl3dv-512x960-view8.pth?download=true) · 896,299,418 bytes (approximately 896 MB).
 
-The default depth checkpoint is a **byte-identical, renamed copy of the official ReSplat checkpoint** `resplat-base-dl3dv-512x960-view8-8179ed87.pth` (MIT), used through our UniMatch depth backend. Its depth-model lineage includes DepthSplat and UniMatch; it is not an original 4K4World-trained depth model. See [third-party model provenance and licenses](support/licenses/THIRD_PARTY_MODELS.md) for credits, verified Pi3X/DA3 checkpoint identities, original download commands, and the distinction between code and weight licenses.
+The default depth checkpoint is a **byte-identical, renamed copy of the official ReSplat checkpoint** `resplat-base-dl3dv-512x960-view8-8179ed87.pth` (MIT), used through our UniMatch depth backend. Its depth-model lineage includes DepthSplat and UniMatch. See [third-party model provenance and licenses](support/licenses/THIRD_PARTY_MODELS.md) for credits, verified Pi3X/DA3 checkpoint identities, original download commands, and the distinction between code and weight licenses.
 
 ## Unposed input
 
