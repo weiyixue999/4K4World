@@ -226,7 +226,14 @@ class UniMatchDepthProvider:
         if self.model is not None:
             return self.model
         if not self.checkpoint.is_file():
-            raise FileNotFoundError(f"UniMatch checkpoint not found: {self.checkpoint}")
+            raise FileNotFoundError(
+                f"UniMatch checkpoint not found: {self.checkpoint}\n"
+                "Download the required checkpoint from the repository root:\n"
+                "  hf download WEIYIXUE/4K4World "
+                "third_party/weights/unimatch/unimatch-dl3dv-512x960-view8.pth "
+                "--local-dir .\n"
+                "See third_party/unimatch/README.md for the direct download and SHA256."
+            )
         model = MultiViewUniMatch(
             num_scales=self.num_scales,
             upsample_factor=self.upsample_factor,

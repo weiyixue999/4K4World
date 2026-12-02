@@ -93,12 +93,42 @@ The **4K4World model weights** are hosted on [Hugging Face](https://huggingface.
 ```bash
 hf download WEIYIXUE/4K4World \
   --include "weights/reconstruction/*" "checkpoint_manifest.json" \
+  "third_party/weights/unimatch/*" "third_party_checkpoints.json" \
   --local-dir .
 ```
 
 The download contains 17 module checkpoints (approximately 1.12 GB), covering the base model, 2K/4K lifting models, and error refiner. Filenames match the released configurations and do not include training steps. `checkpoint_manifest.json` provides SHA256 checksums.
 
-Third-party depth and camera-estimation weights are not included in this download and must be placed separately under `third_party/weights/` before using the corresponding backend.
+### UniMatch depth checkpoint (required by default)
+
+The command above also downloads the UniMatch checkpoint used by the default `--depth-model unimatch` backend. If you already downloaded the reconstruction weights, run:
+
+```bash
+hf download WEIYIXUE/4K4World \
+  third_party/weights/unimatch/unimatch-dl3dv-512x960-view8.pth \
+  third_party_checkpoints.json \
+  --local-dir .
+```
+
+Run from the repository root. The expected path is:
+
+```text
+third_party/weights/unimatch/unimatch-dl3dv-512x960-view8.pth
+```
+
+[Direct download](https://huggingface.co/WEIYIXUE/4K4World/resolve/main/third_party/weights/unimatch/unimatch-dl3dv-512x960-view8.pth?download=true) · 896,299,418 bytes (approximately 896 MB). No login or access request is required.
+
+Verify the downloaded file:
+
+```bash
+printf '%s  %s\n' \
+  8179ed879d9f1d88abd2f3374af61ca6ccdfe6121c822f87cdf55ba8cbcfff59 \
+  third_party/weights/unimatch/unimatch-dl3dv-512x960-view8.pth | sha256sum --check
+```
+
+This is the exact depth checkpoint used by the released 4K4World inference pipeline. Do not substitute an arbitrary upstream UniMatch/DepthSplat checkpoint based on its filename; model architecture and parameter keys must match. See [UniMatch setup](third_party/unimatch/README.md) for details. The 17 reconstruction checkpoints and this depth checkpoint total approximately 2.02 GB.
+
+Optional PI3X and DA3 depth/camera-estimation weights are not included; place them separately under `third_party/weights/` before selecting the corresponding backend.
 
 ## Unposed input
 
