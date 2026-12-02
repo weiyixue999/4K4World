@@ -1,6 +1,6 @@
 # Third party notices
 
-Original 4K4World code and model weights are licensed under Creative Commons Attribution-NonCommercial 4.0 International (CC BY-NC 4.0); see the root [LICENSE](../../LICENSE). Third-party components retain their own licenses; the project license does not override rights granted by upstream licensors.
+Original 4K4World source code is licensed under CC BY-NC 4.0; see [LICENSE](../../LICENSE). Original 4K4World reconstruction weights are licensed under MIT; see [WEIGHTS_LICENSE](../../WEIGHTS_LICENSE). Third-party components retain their own licenses; the project license does not override rights granted by upstream licensors.
 
 | Component | Included source | Terms |
 |---|---|---|

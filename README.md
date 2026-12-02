@@ -247,4 +247,8 @@ Use `--skip-video` to omit videos.
 
 ## License
 
-Copyright © 2026 the 4K4World authors. Original 4K4World code and model weights are licensed under [Creative Commons Attribution-NonCommercial 4.0 International (CC BY-NC 4.0)](https://creativecommons.org/licenses/by-nc/4.0/). Non-commercial use is permitted with attribution; commercial use is not permitted under this license. See [LICENSE](LICENSE) for the full terms and [third-party notices](support/licenses/THIRD_PARTY_NOTICES.md) for separately licensed components. Example images remain subject to their source datasets' terms.
+Copyright © 2026 the 4K4World authors.
+
+- **Original 4K4World model weights** (`weights/reconstruction/`): [MIT License](WEIGHTS_LICENSE), following the permissive licensing approach used by ReSplat. Retain the copyright and license notice when redistributing the weights.
+- **Original 4K4World source code**: [CC BY-NC 4.0](LICENSE).
+- **Third-party code and weights**: their respective upstream licenses apply; see [third-party notices](support/licenses/THIRD_PARTY_NOTICES.md) and [model provenance](support/licenses/THIRD_PARTY_MODELS.md). In particular, Pi3X weights remain CC BY-NC 4.0. Example images remain subject to their source datasets' terms.

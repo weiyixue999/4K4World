@@ -1,6 +1,6 @@
 # Third-party pretrained models
 
-4K4World uses third-party pretrained models for depth and camera estimation. These models are credited to their original authors, not presented as models trained by the 4K4World authors. The CC BY-NC 4.0 license for original 4K4World reconstruction weights does not replace upstream licenses.
+4K4World uses third-party pretrained models for depth and camera estimation. These models are credited to their original authors, not presented as models trained by the 4K4World authors. Original 4K4World reconstruction weights use the MIT License; that license does not replace third-party upstream licenses.
 
 ## Models and upstream sources
 
