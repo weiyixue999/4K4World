@@ -88,7 +88,7 @@ python support/environment/verify_4k_environment.py
 
 Alternatively, reproduce the environment from `support/environment/environment-4k.yml` and `support/environment/requirements-4k.txt`.
 
-The **4K4World model weights** are hosted on [Hugging Face](https://huggingface.co/WEIYIXUE/4K4World). The weights are publicly downloadable without requesting access or signing in. Use the checkpoint revision matching this code, and run from the repository root:
+The **4K4World model weights** are hosted on [Hugging Face](https://huggingface.co/WEIYIXUE/4K4World).
 
 ```bash
 hf download WEIYIXUE/4K4World \
@@ -97,7 +97,7 @@ hf download WEIYIXUE/4K4World \
   --local-dir .
 ```
 
-The download contains 17 module checkpoints (approximately 1.12 GB), covering the base model, 2K/4K lifting models, and error refiner. Filenames match the released configurations and do not include training steps. `checkpoint_manifest.json` provides SHA256 checksums.
+The download contains 17 module checkpoints (approximately 1.12 GB), covering the base model, 2K/4K lifting models, and error refiner.
 
 ### UniMatch depth checkpoint (required by default)
 
@@ -116,19 +116,7 @@ Run from the repository root. The expected path is:
 third_party/weights/unimatch/unimatch-dl3dv-512x960-view8.pth
 ```
 
-[Direct download](https://huggingface.co/WEIYIXUE/4K4World/resolve/main/third_party/weights/unimatch/unimatch-dl3dv-512x960-view8.pth?download=true) · 896,299,418 bytes (approximately 896 MB). No login or access request is required.
-
-Verify the downloaded file:
-
-```bash
-printf '%s  %s\n' \
-  8179ed879d9f1d88abd2f3374af61ca6ccdfe6121c822f87cdf55ba8cbcfff59 \
-  third_party/weights/unimatch/unimatch-dl3dv-512x960-view8.pth | sha256sum --check
-```
-
-This is the exact depth checkpoint used by the released 4K4World inference pipeline. Do not substitute an arbitrary upstream UniMatch/DepthSplat checkpoint based on its filename; model architecture and parameter keys must match. See [UniMatch setup](third_party/unimatch/README.md) for details. The 17 reconstruction checkpoints and this depth checkpoint total approximately 2.02 GB.
-
-Optional PI3X and DA3 depth/camera-estimation weights are not included; place them separately under `third_party/weights/` before selecting the corresponding backend.
+[Direct download](https://huggingface.co/WEIYIXUE/4K4World/resolve/main/third_party/weights/unimatch/unimatch-dl3dv-512x960-view8.pth?download=true) · 896,299,418 bytes (approximately 896 MB).
 
 The default depth checkpoint is a **byte-identical, renamed copy of the official ReSplat checkpoint** `resplat-base-dl3dv-512x960-view8-8179ed87.pth` (MIT), used through our UniMatch depth backend. Its depth-model lineage includes DepthSplat and UniMatch; it is not an original 4K4World-trained depth model. See [third-party model provenance and licenses](support/licenses/THIRD_PARTY_MODELS.md) for credits, verified Pi3X/DA3 checkpoint identities, original download commands, and the distinction between code and weight licenses.
 

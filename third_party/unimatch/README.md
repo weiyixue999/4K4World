@@ -22,14 +22,12 @@ Alternatively, [download the checkpoint directly](https://huggingface.co/WEIYIXU
 third_party/weights/unimatch/unimatch-dl3dv-512x960-view8.pth
 ```
 
-No login is required. File size: **896,299,418 bytes** (approximately 896 MB).
+File size: **896,299,418 bytes** (approximately 896 MB).
 SHA256:
 
 ```text
 8179ed879d9f1d88abd2f3374af61ca6ccdfe6121c822f87cdf55ba8cbcfff59
 ```
-
-This is the exact checkpoint used by the released 4K4World inference pipeline. It is not an instruction to find a same-named file in the upstream UniMatch or DepthSplat model zoos. The loader supports its full `state_dict` and extracts the `encoder.depth_predictor.*` parameters. The resolution/view-count filename alone does not establish compatibility with another checkpoint.
 
 ## Upstream attribution
 
