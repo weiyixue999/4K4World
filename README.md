@@ -253,3 +253,24 @@ Copyright © 2026 the 4K4World authors.
 - **Original 4K4World model weights** (`weights/reconstruction/`): [MIT License](WEIGHTS_LICENSE), following the permissive licensing approach used by ReSplat. Retain the copyright and license notice when redistributing the weights.
 - **Original 4K4World source code**: [CC BY-NC 4.0](LICENSE).
 - **Third-party code and weights**: their respective upstream licenses apply; see [third-party notices](support/licenses/THIRD_PARTY_NOTICES.md) and [model provenance](support/licenses/THIRD_PARTY_MODELS.md). In particular, Pi3X weights remain CC BY-NC 4.0. Example images remain subject to their source datasets' terms.
+
+## Contact
+
+Feel free to contact me with questions, feedback, or ideas. I am happy to discuss the work and exchange ideas!
+
+- **Email:** [wxueaj@connect.ust.hk](mailto:wxueaj@connect.ust.hk)
+- **WeChat:** `XWY1436325011`
+
+## Citation
+
+If you find this work useful, please consider citing:
+
+```bibtex
+@article{xue2026_4k4world,
+  title   = {{4K4World}: Photorealistic Feed-Forward 3D Gaussian Splatting at 4K Resolution},
+  author  = {Xue, Weiyi and Chen, Jialiang and Lu, Jiahao and Su, Yuanhao and Li, Siqi and Liu, Yulou and Zhang, Yiheng and Hong, Wenhao and Wei, Yi and Liu, Siwei and Han, Sirui and Wang, Haiping and Liu, Yuan},
+  journal = {arXiv preprint arXiv:2612.01299},
+  year    = {2026},
+  url     = {https://arxiv.org/abs/2612.01299}
+}
+```
