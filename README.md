@@ -256,7 +256,7 @@ Copyright © 2026 the 4K4World authors.
 
 ## Contact
 
-Feel free to contact me with questions, feedback, or ideas. I am happy to discuss the work and exchange ideas!
+Feel free to contact me with questions, feedback, or ideas.
 
 - **Email:** [wxueaj@connect.ust.hk](mailto:wxueaj@connect.ust.hk)
 - **WeChat:** `XWY1436325011`
