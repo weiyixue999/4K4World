@@ -21,7 +21,7 @@ Wenhao Hong<sup>2</sup> · [Yi Wei](https://weiyithu.github.io/)<sup>2</sup> · 
 <sup>2</sup> 2012 Laboratories, Huawei Technologies Co., Ltd.<br>
 <sup>†</sup> Corresponding authors: Haiping Wang and Yuan Liu.
 
-[![Five input photos to a 3D Gaussian scene in approximately 2 seconds, with novel-view rendering and a 4K detail inset](support/assets/five-photos-to-3d.gif)](https://weiyixue999.github.io/4K4World.github.io/)
+[![Five input photos to a 3D Gaussian scene in approximately 2 seconds, with novel-view rendering and a 4K detail inset](support/assets/five-photos-to-3d-preview.gif)](https://weiyixue999.github.io/4K4World.github.io/)
 
 **5 input photos → ~2s reconstruction → a 3D Gaussian scene with 4K rendering.**
 
