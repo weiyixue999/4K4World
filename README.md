@@ -97,10 +97,12 @@ The **4K4World model weights** are hosted on [Hugging Face](https://huggingface.
 
 ```bash
 hf download WEIYIXUE/4K4World \
-  --include "weights/reconstruction/*" "checkpoint_manifest.json" \
+  --include "config.json" "weights/reconstruction/*" "checkpoint_manifest.json" \
   "third_party/weights/unimatch/*" "third_party_checkpoints.json" \
   --local-dir .
 ```
+
+Alternatively, run `python support/download_weights.py` from the code checkout. The download includes `config.json`, the released 4K inference configuration, which can be used with `python infer.py --config config.json ...`.
 
 The download contains 17 module checkpoints (approximately 1.12 GB), covering the base model, 2K/4K lifting models, and error refiner.
 
